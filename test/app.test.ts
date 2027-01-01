@@ -59,7 +59,7 @@ test('a configured auth provider adds a Log out link to the nav', async (context
     for (const url of ['/', '/tasks', '/devices/register']) {
         const res = await inject(app, { method: 'GET', url });
         assert.equal(res.statusCode, 200, url);
-        assert.match(res.body, /href="\/auth\/logout"[^>]*>Log out</, url);
+        assert.match(res.body, /href="\/auth\/logout"[^>]*>退出</, url);
         assert.doesNotMatch(res.body, /__AUTH_NAV__/, url);
         assert.match(res.body, /\/assets\/styles\.css\?v=[\w-]+/, url);
     }
@@ -95,6 +95,22 @@ test('a plugin can contribute nav links and register its own routes', async (con
     const stats = await inject(app, { method: 'GET', url: '/stats' });
     assert.equal(stats.statusCode, 200);
     assert.match(stats.body, /<h1>stats<\/h1>/);
+});
+
+test('the homepage is a neutral device list with no dashboard placeholders', async (context) => {
+    const app = await createApp({
+        plugins: new PluginRegistry([]),
+        scheduler: {} as SchedulerRepository,
+        registrations: registrations(),
+        dashboardTheme: defaultDashboardTheme,
+    });
+    context.after(() => app.close());
+
+    const res = await inject(app, { method: 'GET', url: '/' });
+    assert.equal(res.statusCode, 200);
+    assert.doesNotMatch(res.body, /__X_PROVIDER_OPTIONS__|__X_BASE_URL__/);
+    assert.doesNotMatch(res.body, /name="provider"/);
+    assert.match(res.body, /id="device-list"/);
 });
 
 test('the CSRF guard rejects cross-origin writes even with no auth provider', async (context) => {
@@ -143,7 +159,8 @@ test('serves and drives the public registration wizard', async (context) => {
 
     const page = await inject(app, { method: 'GET', url: '/devices/register' });
     assert.equal(page.statusCode, 200);
-    assert.match(page.body, /Register an? (?:iOS )?device/i);
+    assert.match(page.body, /注册<em>账号<\/em>/);
+    assert.match(page.body, /href="\/#x-accounts">X 账号</);
 
     const candidates = await inject(app, { method: 'GET', url: '/api/device-registrations/candidates' });
     assert.equal(candidates.statusCode, 200);

@@ -200,6 +200,63 @@ const elements = {
     postRunAt: element<HTMLInputElement>('#post-run-at'),
     postLocalTime: element<HTMLInputElement>('#post-local-time'),
     postRunWindow: element<HTMLInputElement>('#post-run-window'),
+    openXSettings: element<HTMLButtonElement>('#open-x-settings'),
+    openXSettingsTile: element<HTMLButtonElement>('#open-x-settings-tile'),
+    xSettingsDialog: element<HTMLDialogElement>('#x-settings-dialog'),
+    openXBrowse: element<HTMLButtonElement>('#open-x-browse'),
+    xBrowseDialog: element<HTMLDialogElement>('#x-browse-dialog'),
+    closeXBrowse: element<HTMLButtonElement>('#close-x-browse'),
+    cancelXBrowse: element<HTMLButtonElement>('#cancel-x-browse'),
+    xBrowseForm: element<HTMLFormElement>('#x-browse-form'),
+    xBrowseResult: element<HTMLElement>('#x-browse-result'),
+    xBrowseDuration: element<HTMLInputElement>('#x-browse-duration'),
+    xBrowseDurationButtons: Array.from(document.querySelectorAll<HTMLButtonElement>('[data-x-browse-duration]')),
+    xBrowseRecurring: element<HTMLInputElement>('#x-browse-recurring'),
+    xBrowseStartOptions: element<HTMLElement>('#x-browse-start-options'),
+    xBrowseStartKind: element<HTMLSelectElement>('#x-browse-start-kind'),
+    xBrowseOnceFields: element<HTMLElement>('#x-browse-once-fields'),
+    xBrowseRecurringFields: element<HTMLElement>('#x-browse-recurring-fields'),
+    xBrowseFrequency: element<HTMLSelectElement>('#x-browse-frequency'),
+    xBrowseWeekdayFields: element<HTMLElement>('#x-browse-weekday-fields'),
+    xBrowseWeekdayInputs: Array.from(document.querySelectorAll<HTMLInputElement>('#x-browse-weekday-fields input[type="checkbox"]')),
+    xBrowseRunWindowField: element<HTMLElement>('#x-browse-run-window-field'),
+    xBrowseScheduleKind: element<HTMLInputElement>('#x-browse-schedule-kind'),
+    xBrowseWeekdays: element<HTMLInputElement>('#x-browse-weekdays'),
+    xBrowseRunAt: element<HTMLInputElement>('#x-browse-run-at'),
+    xBrowseRunAtIso: element<HTMLInputElement>('#x-browse-run-at-iso'),
+    openXRun: element<HTMLButtonElement>('#open-x-run'),
+    xRunDialog: element<HTMLDialogElement>('#x-run-dialog'),
+    closeXRun: element<HTMLButtonElement>('#close-x-run'),
+    cancelXRun: element<HTMLButtonElement>('#cancel-x-run'),
+    xRunForm: element<HTMLFormElement>('#x-run-form'),
+    xRunResult: element<HTMLElement>('#x-run-result'),
+    openXReply: element<HTMLButtonElement>('#open-x-reply'),
+    xReplyDialog: element<HTMLDialogElement>('#x-reply-dialog'),
+    closeXReply: element<HTMLButtonElement>('#close-x-reply'),
+    cancelXReply: element<HTMLButtonElement>('#cancel-x-reply'),
+    xReplyForm: element<HTMLFormElement>('#x-reply-form'),
+    xReplyResult: element<HTMLElement>('#x-reply-result'),
+    openXPost: element<HTMLButtonElement>('#open-x-post'),
+    xPostDialog: element<HTMLDialogElement>('#x-post-dialog'),
+    closeXPost: element<HTMLButtonElement>('#close-x-post'),
+    cancelXPost: element<HTMLButtonElement>('#cancel-x-post'),
+    xPostForm: element<HTMLFormElement>('#x-post-form'),
+    xPostResult: element<HTMLElement>('#x-post-result'),
+    xPostRecurring: element<HTMLInputElement>('#x-post-recurring'),
+    xPostStartOptions: element<HTMLElement>('#x-post-start-options'),
+    xPostStartKind: element<HTMLSelectElement>('#x-post-start-kind'),
+    xPostOnceFields: element<HTMLElement>('#x-post-once-fields'),
+    xPostRecurringFields: element<HTMLElement>('#x-post-recurring-fields'),
+    xPostFrequency: element<HTMLSelectElement>('#x-post-frequency'),
+    xPostWeekdayFields: element<HTMLElement>('#x-post-weekday-fields'),
+    xPostWeekdayInputs: Array.from(document.querySelectorAll<HTMLInputElement>('#x-post-weekday-fields input[type="checkbox"]')),
+    xPostRunWindowField: element<HTMLElement>('#x-post-run-window-field'),
+    xPostConfirmField: element<HTMLElement>('#x-post-confirm-field'),
+    xPostLocalTime: element<HTMLInputElement>('#x-post-local-time'),
+    xPostScheduleKind: element<HTMLInputElement>('#x-post-schedule-kind'),
+    xPostWeekdays: element<HTMLInputElement>('#x-post-weekdays'),
+    xPostRunAt: element<HTMLInputElement>('#x-post-run-at'),
+    xPostRunAtIso: element<HTMLInputElement>('#x-post-run-at-iso'),
     accountsForm: element<HTMLFormElement>('#accounts-form'),
     deviceAccounts: element<HTMLInputElement>('#device-accounts'),
     accountsResult: element<HTMLElement>('#accounts-result'),
@@ -314,7 +371,7 @@ function formatRecordElapsed(ms: number): string {
 
 function updateRecordUi(recording: boolean, message = ''): void {
     elements.recordScreen.classList.toggle('recording', recording);
-    elements.recordScreen.textContent = recording ? 'Stop & download' : 'Record screen';
+    elements.recordScreen.textContent = recording ? '停止并下载' : '录屏';
     elements.recordStatus.hidden = !message;
     elements.recordStatus.textContent = message;
 }
@@ -434,7 +491,7 @@ async function startScreenCapture(): Promise<void> {
         if (event.data.size > 0) chunks.push(event.data);
     });
     recorder.addEventListener('error', () => {
-        void stopScreenCapture('Recording stopped after an encoder error');
+        void stopScreenCapture('编码器出错，录屏已停止');
     });
     screenCapture = session;
     recorder.start(1_000);
@@ -442,18 +499,18 @@ async function startScreenCapture(): Promise<void> {
     session.tickHandle = window.setInterval(() => {
         if (!screenCapture) return;
         const elapsed = Date.now() - screenCapture.startedAt;
-        updateRecordUi(true, `Recording ${formatRecordElapsed(elapsed)}`);
+        updateRecordUi(true, `录屏中 ${formatRecordElapsed(elapsed)}`);
         if (elapsed >= SCREEN_RECORD_MAX_MS) {
-            void stopScreenCapture('Auto-stopped at 10 minutes');
+            void stopScreenCapture('已到 10 分钟，自动停止');
         }
     }, 500);
-    updateRecordUi(true, 'Recording 0:00');
+    updateRecordUi(true, '录屏中 0:00');
 }
 
 function summarizeTrainAction(action: RemoteAction): string {
-    if (action.type === 'tap') return `tap (${action.x}, ${action.y})`;
+    if (action.type === 'tap') return `点按 (${action.x}, ${action.y})`;
     if (action.type === 'swipe') {
-        return `swipe (${action.startX},${action.startY})→(${action.endX},${action.endY})`;
+        return `滑动 (${action.startX},${action.startY})→(${action.endX},${action.endY})`;
     }
     return action.type;
 }
@@ -467,8 +524,8 @@ function renderTrainSteps(): void {
     }
     elements.trainSteps.hidden = trainEvents.length === 0;
     elements.trainStatus.textContent = trainRecording
-        ? `Recording… ${trainEvents.length} gesture${trainEvents.length === 1 ? '' : 's'}`
-        : (trainEvents.length ? `${trainEvents.length} gestures ready to save` : '');
+        ? `录制中… ${trainEvents.length} 个手势`
+        : (trainEvents.length ? `${trainEvents.length} 个手势，可以保存` : '');
 }
 
 function recordTrainEvent(action: RemoteAction): void {
@@ -484,7 +541,7 @@ function setTrainRecording(active: boolean): void {
         trainStartedAt = performance.now();
         trainEvents = [];
     }
-    elements.trainToggle.textContent = active ? 'Stop training' : 'Train workflow';
+    elements.trainToggle.textContent = active ? '停止录制' : '录制流程';
     elements.trainSave.hidden = active || trainEvents.length === 0;
     elements.trainClear.hidden = trainEvents.length === 0 && !active;
     renderTrainSteps();
@@ -537,6 +594,33 @@ function updatePostSchedule(): void {
     elements.postRunAt.required = kind === 'once';
 }
 
+function updateXBrowseSchedule(): void {
+    const recurring = elements.xBrowseRecurring.checked;
+    const kind = recurring ? elements.xBrowseFrequency.value : elements.xBrowseStartKind.value;
+    elements.xBrowseScheduleKind.value = kind;
+    elements.xBrowseWeekdays.value = selectedWeekdays(elements.xBrowseWeekdayInputs).join(',');
+    elements.xBrowseStartOptions.hidden = recurring;
+    elements.xBrowseOnceFields.hidden = recurring || kind !== 'once';
+    elements.xBrowseRecurringFields.hidden = !recurring;
+    elements.xBrowseWeekdayFields.hidden = !recurring || kind !== 'weekly';
+    elements.xBrowseRunWindowField.hidden = kind === 'now';
+    elements.xBrowseRunAt.required = kind === 'once';
+}
+
+function updateXPostSchedule(): void {
+    const recurring = elements.xPostRecurring.checked;
+    const kind = recurring ? elements.xPostFrequency.value : elements.xPostStartKind.value;
+    elements.xPostScheduleKind.value = kind;
+    elements.xPostWeekdays.value = selectedWeekdays(elements.xPostWeekdayInputs).join(',');
+    elements.xPostStartOptions.hidden = recurring;
+    elements.xPostOnceFields.hidden = recurring || kind !== 'once';
+    elements.xPostRecurringFields.hidden = !recurring;
+    elements.xPostWeekdayFields.hidden = !recurring || kind !== 'weekly';
+    elements.xPostRunWindowField.hidden = kind === 'now';
+    elements.xPostConfirmField.hidden = !recurring;
+    elements.xPostRunAt.required = kind === 'once';
+}
+
 
 elements.doomscrollRecurring.addEventListener('change', updateDoomscrollSchedule);
 elements.doomscrollStartKind.addEventListener('change', updateDoomscrollSchedule);
@@ -549,20 +633,74 @@ elements.instagramDoomscrollWeekdayInputs.forEach((input) => input.addEventListe
 elements.postRecurring.addEventListener('change', updatePostSchedule);
 elements.postStartKind.addEventListener('change', updatePostSchedule);
 elements.postFrequency.addEventListener('change', updatePostSchedule);
+elements.xBrowseRecurring.addEventListener('change', updateXBrowseSchedule);
+elements.xBrowseStartKind.addEventListener('change', updateXBrowseSchedule);
+elements.xBrowseFrequency.addEventListener('change', updateXBrowseSchedule);
+elements.xBrowseWeekdayInputs.forEach((input) => input.addEventListener('change', updateXBrowseSchedule));
+elements.xBrowseDurationButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+        elements.xBrowseDuration.value = button.dataset.xBrowseDuration ?? '';
+    });
+});
+elements.xBrowseForm.addEventListener('submit', () => {
+    updateXBrowseSchedule();
+    elements.xBrowseResult.textContent = '正在排队…';
+    elements.xBrowseRunAtIso.value = elements.xBrowseRunAt.value
+        ? new Date(elements.xBrowseRunAt.value).toISOString()
+        : '';
+});
+elements.xPostRecurring.addEventListener('change', updateXPostSchedule);
+elements.xPostStartKind.addEventListener('change', updateXPostSchedule);
+elements.xPostFrequency.addEventListener('change', updateXPostSchedule);
+elements.xPostWeekdayInputs.forEach((input) => input.addEventListener('change', updateXPostSchedule));
 elements.doomscrollForm.addEventListener('submit', () => {
     updateDoomscrollSchedule();
-    elements.doomscrollResult.textContent = 'Starting…';
+    elements.doomscrollResult.textContent = '正在启动…';
     elements.doomscrollRunAtIso.value = elements.doomscrollRunAt.value
         ? new Date(elements.doomscrollRunAt.value).toISOString()
         : '';
 });
 elements.instagramDoomscrollForm.addEventListener('submit', () => {
     updateInstagramDoomscrollSchedule();
-    elements.instagramDoomscrollResult.textContent = 'Starting…';
+    elements.instagramDoomscrollResult.textContent = '正在启动…';
     elements.instagramDoomscrollRunAtIso.value = elements.instagramDoomscrollRunAt.value
         ? new Date(elements.instagramDoomscrollRunAt.value).toISOString()
         : '';
 });
+elements.xReplyForm.addEventListener('submit', () => {
+    elements.xReplyResult.textContent = '正在排队…';
+});
+elements.xPostForm.addEventListener('submit', () => {
+    updateXPostSchedule();
+    elements.xPostResult.textContent = '正在排期…';
+    elements.xPostRunAtIso.value = elements.xPostRunAt.value
+        ? new Date(elements.xPostRunAt.value).toISOString()
+        : '';
+});
+elements.openXSettings.addEventListener('click', () => elements.xSettingsDialog.showModal());
+elements.openXSettingsTile.addEventListener('click', () => elements.xSettingsDialog.showModal());
+elements.openXBrowse.addEventListener('click', () => elements.xBrowseDialog.showModal());
+elements.closeXBrowse.addEventListener('click', () => elements.xBrowseDialog.close());
+elements.cancelXBrowse.addEventListener('click', () => elements.xBrowseDialog.close());
+elements.openXRun.addEventListener('click', () => elements.xRunDialog.showModal());
+elements.closeXRun.addEventListener('click', () => elements.xRunDialog.close());
+elements.cancelXRun.addEventListener('click', () => elements.xRunDialog.close());
+elements.openXReply.addEventListener('click', () => elements.xReplyDialog.showModal());
+elements.closeXReply.addEventListener('click', () => elements.xReplyDialog.close());
+elements.cancelXReply.addEventListener('click', () => elements.xReplyDialog.close());
+elements.openXPost.addEventListener('click', () => elements.xPostDialog.showModal());
+elements.closeXPost.addEventListener('click', () => elements.xPostDialog.close());
+elements.cancelXPost.addEventListener('click', () => elements.xPostDialog.close());
+document.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const closer = target.closest('[data-x-close]');
+    if (!closer) return;
+    (closer.closest('dialog') as HTMLDialogElement | null)?.close();
+});
+if (location.hash === '#x-panel' || location.hash === '#x-settings') {
+    elements.xSettingsDialog.showModal();
+}
 elements.openDoomscroll.addEventListener('click', () => elements.doomscrollDialog.showModal());
 elements.doomscrollCommentEnabled.addEventListener('change', () => {
     elements.doomscrollCommentText.disabled = !elements.doomscrollCommentEnabled.checked;
@@ -598,22 +736,22 @@ function setStatus(message: string, state = ''): void {
 async function jsonRequest<T>(url: string, options?: RequestInit): Promise<T> {
     const response = await fetch(url, options);
     const data = await response.json() as T & { error?: string };
-    if (!response.ok) throw new Error(data.error ?? `Request failed (${response.status})`);
+    if (!response.ok) throw new Error(data.error ?? `请求失败 (${response.status})`);
     return data;
 }
 
 function startStream(): void {
     if (paused || !screenSize) return;
-    setStatus('Connecting video stream…');
+    setStatus('正在连接画面…');
     elements.screen.src = `/api/devices/${encodeURIComponent(udid)}/remote/stream?t=${Date.now()}`;
 }
 
 /** Drop MJPEG during post/upload — Photos + Create + FYP cold-start piles on WDA harder than warmup swipes. */
-function pauseStreamForAutomation(message = 'Video stream paused during post (keeps WDA stable)'): void {
+function pauseStreamForAutomation(message = '发帖时已暂停画面，避免拖垮 WDA'): void {
     if (paused && !elements.screen.getAttribute('src')) return;
     paused = true;
-    elements.toggle.textContent = 'Resume stream';
-    if (screenCapture) void stopScreenCapture('Recording stopped — automation started');
+    elements.toggle.textContent = '继续画面';
+    if (screenCapture) void stopScreenCapture('自动化已开始，录屏停止');
     elements.screen.removeAttribute('src');
     setStatus(message);
 }
@@ -661,7 +799,7 @@ function useDeviceSummary(summary: HTMLElement): void {
     if (!Number.isFinite(width) || !Number.isFinite(height)) return;
     screenSize = { width, height };
     const name = summary.querySelector('h1')?.textContent;
-    if (name) document.title = `${name} · iOS Automation`;
+    if (name) document.title = `${name} · 设备`;
     void connectRemote();
 }
 
@@ -694,6 +832,22 @@ document.addEventListener('htmx:afterRequest', (event) => {
             const message = detail.xhr?.responseText?.match(/<p class="run-error">([^<]+)<\/p>/)?.[1]
                 ?? 'Could not start doomscroll. Check Activity for details.';
             elements.instagramDoomscrollResult.textContent = message.trim();
+        }
+    }
+    const xForms: Array<{ form: HTMLFormElement; dialog: HTMLDialogElement; result: HTMLElement; fallback: string }> = [
+        { form: elements.xBrowseForm, dialog: elements.xBrowseDialog, result: elements.xBrowseResult, fallback: '养号没有排上，请查看自动化日志。' },
+        { form: elements.xRunForm, dialog: elements.xRunDialog, result: elements.xRunResult, fallback: '互动没有排上，请查看自动化日志。' },
+        { form: elements.xReplyForm, dialog: elements.xReplyDialog, result: elements.xReplyResult, fallback: '回帖没有排上，请查看自动化日志。' },
+        { form: elements.xPostForm, dialog: elements.xPostDialog, result: elements.xPostResult, fallback: '发帖没有排上，请查看自动化日志。' },
+    ];
+    for (const entry of xForms) {
+        if (detail?.elt !== entry.form) continue;
+        if (detail.successful) {
+            entry.result.textContent = '';
+            entry.dialog.close();
+        } else {
+            const message = detail.xhr?.responseText?.match(/<p class="run-error">([^<]+)<\/p>/)?.[1] ?? entry.fallback;
+            entry.result.textContent = message.trim();
         }
     }
 });
@@ -849,7 +1003,7 @@ elements.refresh.addEventListener('click', async () => {
 });
 elements.toggle.addEventListener('click', () => {
     paused = !paused;
-    elements.toggle.textContent = paused ? 'Resume stream' : 'Pause stream';
+    elements.toggle.textContent = paused ? '继续画面' : '暂停画面';
     if (paused) {
         if (screenCapture) void stopScreenCapture('Recording stopped — stream paused');
         elements.screen.removeAttribute('src');
@@ -860,7 +1014,7 @@ elements.toggle.addEventListener('click', () => {
 });
 elements.recordScreen.addEventListener('click', () => {
     if (screenCapture) {
-        void stopScreenCapture('Recording saved');
+        void stopScreenCapture('录屏已保存');
         return;
     }
     void startScreenCapture();
@@ -879,11 +1033,11 @@ function renderMedia(): void {
         const name = document.createElement('span');
         name.textContent = `${index + 1}. ${file.name}`;
         const up = document.createElement('button');
-        up.type = 'button'; up.textContent = '↑'; up.title = 'Move earlier'; up.disabled = index === 0;
+        up.type = 'button'; up.textContent = '↑'; up.title = '往前'; up.disabled = index === 0;
         const down = document.createElement('button');
-        down.type = 'button'; down.textContent = '↓'; down.title = 'Move later'; down.disabled = index === orderedMedia.length - 1;
+        down.type = 'button'; down.textContent = '↓'; down.title = '往后'; down.disabled = index === orderedMedia.length - 1;
         const remove = document.createElement('button');
-        remove.type = 'button'; remove.textContent = 'Remove';
+        remove.type = 'button'; remove.textContent = '移除';
         up.addEventListener('click', () => { [orderedMedia[index - 1], orderedMedia[index]] = [orderedMedia[index]!, orderedMedia[index - 1]!]; renderMedia(); });
         down.addEventListener('click', () => { [orderedMedia[index], orderedMedia[index + 1]] = [orderedMedia[index + 1]!, orderedMedia[index]!]; renderMedia(); });
         remove.addEventListener('click', () => { orderedMedia.splice(index, 1); renderMedia(); });
@@ -903,12 +1057,12 @@ function postTiming(): Record<string, unknown> {
     const kind = elements.postRecurring.checked ? elements.postFrequency.value : elements.postStartKind.value;
     if (kind === 'now') return { kind };
     if (kind === 'once') {
-        if (!elements.postRunAt.value) throw new Error('Choose a one-time start date');
+        if (!elements.postRunAt.value) throw new Error('请选择一次性开始时间');
         return { kind, runAt: new Date(elements.postRunAt.value).toISOString() };
     }
     if (kind === 'daily') return { kind, localTime: elements.postLocalTime.value, timezone: browserTimezone };
     const weekdays = selectedWeekdays(elements.postWeekdayInputs);
-    if (weekdays.length === 0) throw new Error('Choose at least one recurring day');
+    if (weekdays.length === 0) throw new Error('请至少选择一天');
     return {
         kind: 'weekly', localTime: elements.postLocalTime.value, timezone: browserTimezone,
         weekdays,
@@ -918,7 +1072,7 @@ function postTiming(): Record<string, unknown> {
 
 function updateDestination(): void {
     elements.publishConfirm.classList.add('visible');
-    elements.submitPost.textContent = 'Publish';
+    elements.submitPost.textContent = '发布';
 }
 
 
@@ -926,7 +1080,7 @@ async function pollPost(): Promise<void> {
     try {
         const run = await jsonRequest<PostRun>(`/api/devices/${encodeURIComponent(udid)}/posts/current`);
         elements.postResult.textContent = run.status === 'running'
-            ? 'Post automation is running. Follow its live output in the Automation log.'
+            ? '发帖正在跑。输出在右侧的自动化日志里。'
             : '';
         if (run.status === 'running') {
             pauseStreamForAutomation();
@@ -934,8 +1088,8 @@ async function pollPost(): Promise<void> {
         } else {
             elements.submitPost.disabled = false;
             elements.postResult.textContent = run.status === 'succeeded'
-                ? 'Completed: post published.'
-                : 'Automation failed. Review the Automation log and the phone screen.';
+                ? '完成：已发布。'
+                : '自动化失败。看日志和手机画面。';
         }
     } catch (error) {
         elements.postResult.textContent = errorMessage(error);
@@ -966,10 +1120,19 @@ function taskActionButton(label: string, action: () => Promise<void>): HTMLButto
     return buttonElement;
 }
 
+const STATUS_LABEL: Record<string, string> = {
+    idle: '空闲', running: '运行中', queued: '排队中', succeeded: '成功', failed: '失败',
+    stopped: '已停止', active: '启用', paused: '已暂停', cancelled: '已取消', completed: '已完成',
+};
+
+function statusLabel(status: string): string {
+    return STATUS_LABEL[status] ?? status;
+}
+
 function pluginLabel(pluginId: SocialPluginId | undefined): string {
     if (pluginId === 'com.git-agni.instagram') return 'Instagram';
     if (pluginId === 'com.git-agni.tiktok') return 'TikTok';
-    return pluginId ? pluginId.replace(/^com\.git-agni\./, '') : 'Task';
+    return pluginId ? pluginId.replace(/^com\.git-agni\./, '') : '任务';
 }
 
 function taskTitle(taskType: DeviceSchedule['taskType'], payload?: DeviceSchedule['payload'], pluginId?: SocialPluginId): string {
@@ -977,29 +1140,29 @@ function taskTitle(taskType: DeviceSchedule['taskType'], payload?: DeviceSchedul
     if (taskType === 'doomscroll' || taskType === 'doomscroll-following') {
         const isInstagram = pluginId === 'com.git-agni.instagram';
         const label = taskType === 'doomscroll-following'
-            ? (isInstagram ? 'engage following' : 'engagement')
-            : (isInstagram ? 'warmup' : 'warmup');
-        const details = payload?.durationMinutes ? ` · ${payload.durationMinutes} min` : '';
+            ? (isInstagram ? '关注互动' : '互动')
+            : '养号';
+        const details = payload?.durationMinutes ? ` · ${payload.durationMinutes} 分钟` : '';
         return `${app} ${label}${details}`;
     }
-    return payload?.account ? `${app} · publish · ${payload.account}` : `${app} · publish`;
+    return payload?.account ? `${app} · 发布 · ${payload.account}` : `${app} · 发布`;
 }
 
 function timingDescription(timing: DeviceSchedule['timing']): string {
-    if (timing.kind === 'once') return `Once · ${formatDate(timing.runAt ?? null)}`;
-    if (timing.kind === 'daily') return `Daily · ${timing.localTime ?? '—'} · ${timing.timezone ?? 'local time'}`;
+    if (timing.kind === 'once') return `一次 · ${formatDate(timing.runAt ?? null)}`;
+    if (timing.kind === 'daily') return `每天 · ${timing.localTime ?? '—'} · ${timing.timezone ?? '本地时间'}`;
     if (timing.kind === 'weekly') {
-        const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-        const days = timing.weekdays?.map((day) => names[day] ?? String(day)).join(', ') || 'no days';
-        return `Weekly ${days} · ${timing.localTime ?? '—'} · ${timing.timezone ?? 'local time'}`;
+        const names = ['日', '一', '二', '三', '四', '五', '六'];
+        const days = timing.weekdays?.map((day) => names[day] ?? String(day)).join('、') || '未选日期';
+        return `每周 ${days} · ${timing.localTime ?? '—'} · ${timing.timezone ?? '本地时间'}`;
     }
-    return 'Run immediately';
+    return '立即执行';
 }
 
 function renderDeviceSchedules(schedules: DeviceSchedule[]): void {
     if (!schedules.length) {
         elements.deviceSchedules.className = 'task-list empty-state';
-        elements.deviceSchedules.textContent = 'No schedules for this device.';
+        elements.deviceSchedules.textContent = '这台设备还没有排期。';
         return;
     }
     elements.deviceSchedules.className = 'task-list';
@@ -1010,21 +1173,21 @@ function renderDeviceSchedules(schedules: DeviceSchedule[]): void {
         const title = document.createElement('h3');
         title.textContent = taskTitle(schedule.taskType, schedule.payload, schedule.pluginId);
         const meta = document.createElement('p');
-        meta.textContent = `${timingDescription(schedule.timing)} · next ${formatDate(schedule.nextRunAt)}`;
+        meta.textContent = `${timingDescription(schedule.timing)} · 下次 ${formatDate(schedule.nextRunAt)}`;
         copy.append(title, meta);
         const state = document.createElement('span');
         state.className = `status ${schedule.status}`;
-        state.textContent = schedule.status;
+        state.textContent = statusLabel(schedule.status);
         const actions = document.createElement('div');
         actions.className = 'inline-actions';
-        if (schedule.status === 'active') actions.append(taskActionButton('Pause', async () => {
+        if (schedule.status === 'active') actions.append(taskActionButton('暂停', async () => {
             await jsonRequest(`/api/schedules/${schedule.id}/pause`, { method: 'POST' });
         }));
-        if (schedule.status === 'paused') actions.append(taskActionButton('Resume', async () => {
+        if (schedule.status === 'paused') actions.append(taskActionButton('继续', async () => {
             await jsonRequest(`/api/schedules/${schedule.id}/resume`, { method: 'POST' });
         }));
         if (schedule.status !== 'cancelled' && schedule.status !== 'completed') {
-            actions.append(taskActionButton('Cancel', async () => {
+            actions.append(taskActionButton('取消', async () => {
                 await jsonRequest(`/api/schedules/${schedule.id}/cancel`, { method: 'POST' });
             }));
         }
@@ -1041,15 +1204,15 @@ function renderDeviceExecutions(executions: DeviceExecution[]): void {
         pauseStreamForAutomation();
     }
     if (running || queued) {
-        elements.deviceQueueStatus.textContent = `Queue: ${running} running · ${queued} waiting`;
+        elements.deviceQueueStatus.textContent = `队列：${running} 个运行中 · ${queued} 个等待`;
         elements.clearDeviceQueue.disabled = false;
     } else {
-        elements.deviceQueueStatus.textContent = 'Queue: empty — nothing running or waiting';
+        elements.deviceQueueStatus.textContent = '队列空着，没有在跑或等待的任务';
         elements.clearDeviceQueue.disabled = true;
     }
     if (!executions.length) {
         elements.deviceExecutions.className = 'task-list empty-state';
-        elements.deviceExecutions.textContent = 'No task runs for this device yet.';
+        elements.deviceExecutions.textContent = '这台设备还没有执行记录。';
         return;
     }
     elements.deviceExecutions.className = 'task-list';
@@ -1064,21 +1227,21 @@ function renderDeviceExecutions(executions: DeviceExecution[]): void {
         copy.append(title, meta);
         const state = document.createElement('span');
         state.className = `status ${execution.status}`;
-        state.textContent = execution.status;
+        state.textContent = statusLabel(execution.status);
         const actions = document.createElement('div');
         actions.className = 'inline-actions';
         if (execution.status === 'queued' || (execution.status === 'running' && (
             execution.taskType === 'doomscroll' || execution.taskType === 'doomscroll-following'
         ))) {
-            actions.append(taskActionButton(execution.status === 'queued' ? 'Cancel' : 'Stop', async () => {
+            actions.append(taskActionButton(execution.status === 'queued' ? '取消' : '停止', async () => {
                 await jsonRequest(`/api/executions/${execution.id}/stop`, { method: 'POST' });
             }));
         }
         if (execution.status === 'failed' || execution.status === 'stopped') {
-            actions.append(taskActionButton('Retry', async () => {
+            actions.append(taskActionButton('重试', async () => {
                 if (execution.taskType === 'post') {
                     const app = pluginLabel(execution.pluginId);
-                    if (!window.confirm(`The post may already have reached ${app}. Retry only after checking the device.`)) return;
+                    if (!window.confirm(`这条可能已经发到 ${app}。先看手机再重试。`)) return;
                 }
                 await jsonRequest(`/api/executions/${execution.id}/retry`, { method: 'POST' });
             }));
@@ -1151,15 +1314,15 @@ elements.postForm.addEventListener('change', (event) => {
 elements.postForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     const destination = selectedDestination();
-    if (orderedMedia.length === 0) { elements.postResult.textContent = 'Choose media first.'; return; }
-    if (orderedMedia.length > 3) { elements.postResult.textContent = 'Choose no more than three slideshow images.'; return; }
+    if (orderedMedia.length === 0) { elements.postResult.textContent = '先选择素材。'; return; }
+    if (orderedMedia.length > 3) { elements.postResult.textContent = '图集最多三张。'; return; }
     const videos = orderedMedia.filter(({ type }) => type.startsWith('video/'));
     const images = orderedMedia.filter(({ type }) => type.startsWith('image/'));
     if (!((videos.length === 1 && orderedMedia.length === 1) || images.length === orderedMedia.length)) {
-        elements.postResult.textContent = 'Choose exactly one video, or only slideshow images.'; return;
+        elements.postResult.textContent = '只能选一个视频，或只选图集图片。'; return;
     }
     if (destination === 'publish' && !elements.confirmPublish.checked) {
-        elements.postResult.textContent = 'Confirm public publishing before continuing.'; return;
+        elements.postResult.textContent = '先勾选确认会公开发布。'; return;
     }
     const form = new FormData();
     for (const file of orderedMedia) form.append('media', file, file.name);
@@ -1178,7 +1341,7 @@ elements.postForm.addEventListener('submit', async (event) => {
     // Drop MJPEG before media upload / Appium starts — waiting for "running"
     // still leaves the stream on during the heaviest Photos + FYP window.
     pauseStreamForAutomation();
-    elements.postResult.textContent = 'Uploading media to the automation server…';
+    elements.postResult.textContent = '正在把素材传到自动化服务…';
     try {
         const result = await jsonRequest<{ status: string }>(`/api/devices/${encodeURIComponent(udid)}/posts`, { method: 'POST', body: form });
         window.clearTimeout(postPoll);
@@ -1197,7 +1360,7 @@ elements.postForm.addEventListener('submit', async (event) => {
 
 elements.accountsForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    elements.accountsResult.textContent = 'Saving…';
+    elements.accountsResult.textContent = '正在保存…';
     try {
         const result = await jsonRequest<{ accounts: string[] }>(`/api/devices/${encodeURIComponent(udid)}/accounts`, {
             method: 'PATCH',
@@ -1206,7 +1369,7 @@ elements.accountsForm.addEventListener('submit', async (event) => {
         });
         syncTikTokAccountSelects(result.accounts);
         elements.deviceAccounts.value = result.accounts.join(', ');
-        elements.accountsResult.textContent = result.accounts.length ? 'Accounts saved.' : 'Account switching is optional.';
+        elements.accountsResult.textContent = result.accounts.length ? '账号已保存。' : '不切换账号也可以。';
         elements.accountsDialog.close();
     } catch (error) {
         elements.accountsResult.textContent = errorMessage(error);
@@ -1215,7 +1378,7 @@ elements.accountsForm.addEventListener('submit', async (event) => {
 
 elements.instagramAccountsForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    elements.instagramAccountsResult.textContent = 'Saving…';
+    elements.instagramAccountsResult.textContent = '正在保存…';
     try {
         const result = await jsonRequest<{ accounts: string[] }>(
             `/api/devices/${encodeURIComponent(udid)}/instagram/accounts`,
@@ -1242,7 +1405,7 @@ elements.instagramAccountsForm.addEventListener('submit', async (event) => {
         if (result.accounts.includes(previousFriends)) friendsAccount.value = previousFriends;
         if (result.accounts.includes(previousColdDms)) elements.instagramColdDmsAccount.value = previousColdDms;
         elements.instagramDeviceAccounts.value = result.accounts.join(', ');
-        elements.instagramAccountsResult.textContent = result.accounts.length ? 'Accounts saved.' : 'Account switching is optional.';
+        elements.instagramAccountsResult.textContent = result.accounts.length ? '账号已保存。' : '不切换账号也可以。';
     } catch (error) {
         elements.instagramAccountsResult.textContent = errorMessage(error);
     }
@@ -1290,12 +1453,12 @@ function renderCalPoints(): void {
         li.className = `cal-point${overridden ? ' overridden' : ''}${cal.armed === point.name ? ' armed' : ''}`;
         const pick = document.createElement('button');
         pick.type = 'button'; pick.className = 'cal-pick';
-        pick.textContent = cal.armed === point.name ? `${point.label} — click the screen` : point.label;
+        pick.textContent = cal.armed === point.name ? `${point.label} — 点画面上的位置` : point.label;
         pick.addEventListener('click', () => { cal.armed = cal.armed === point.name ? undefined : point.name; renderCal(); });
         const xy = document.createElement('span');
         xy.className = 'cal-xy'; xy.textContent = `${value.x}, ${value.y}`;
         const reset = document.createElement('button');
-        reset.type = 'button'; reset.className = 'cal-reset'; reset.title = 'Reset to profile'; reset.textContent = '↺';
+        reset.type = 'button'; reset.className = 'cal-reset'; reset.title = '恢复默认'; reset.textContent = '↺';
         reset.addEventListener('click', () => {
             delete cal.overrides[point.name];
             cal.dirty = true;
@@ -1370,12 +1533,12 @@ async function loadCalibratePoints(app: CalibrateApp, workflow?: LinkedInWorkflo
     elements.calApp.value = data.app;
     const workflowLabel = data.workflow && data.workflow !== 'all' ? ` · ${data.workflow}` : '';
     elements.calProfile.textContent = `${data.profile} · ${calAppLabel(data.app)}${workflowLabel}`;
-    elements.calSave.textContent = `Save ${calAppLabel(data.app)}`;
+    elements.calSave.textContent = `保存 ${calAppLabel(data.app)}`;
     renderCal();
 }
 
 async function openCalibrate(opts?: { app?: CalibrateApp; workflow?: LinkedInWorkflowId }): Promise<void> {
-    elements.calStatus.textContent = 'Loading…';
+    elements.calStatus.textContent = '正在读取…';
     elements.calibrateDialog.showModal();
     try {
         elements.calControl.checked = false;
@@ -1407,14 +1570,14 @@ elements.calCancel.addEventListener('click', closeCalibrate);
 elements.calApp.addEventListener('change', () => {
     if (!elements.calibrateDialog.open) return;
     if (elements.calApp.value === 'linkedin') elements.calWorkflow.value = 'cold-connect';
-    elements.calStatus.textContent = 'Loading…';
+    elements.calStatus.textContent = '正在读取…';
     void loadCalibratePoints(elements.calApp.value as CalibrateApp)
         .then(() => { elements.calStatus.textContent = ''; })
         .catch((error) => { elements.calStatus.textContent = errorMessage(error); });
 });
 elements.calWorkflow.addEventListener('change', () => {
     if (!elements.calibrateDialog.open) return;
-    elements.calStatus.textContent = 'Loading…';
+    elements.calStatus.textContent = '正在读取…';
     void loadCalibratePoints('linkedin', elements.calWorkflow.value as LinkedInWorkflowId)
         .then(() => { elements.calStatus.textContent = ''; })
         .catch((error) => { elements.calStatus.textContent = errorMessage(error); });
@@ -1426,16 +1589,16 @@ elements.openTasks.addEventListener('click', () => {
 });
 elements.closeTasks.addEventListener('click', () => elements.tasksDialog.close());
 elements.clearDeviceQueue.addEventListener('click', async () => {
-    if (!window.confirm('Cancel every queued job and stop every running automation on this device?')) return;
+    if (!window.confirm('取消这台设备队列里的全部任务，并停掉正在跑的自动化？')) return;
     elements.clearDeviceQueue.disabled = true;
-    elements.deviceQueueStatus.textContent = 'Clearing queue…';
+    elements.deviceQueueStatus.textContent = '正在清空队列…';
     try {
         const result = await jsonRequest<{ cancelled: number; stopping: number }>(
             `/api/devices/${encodeURIComponent(udid)}/queue/clear`,
             { method: 'POST' },
         );
         elements.deviceQueueStatus.textContent =
-            `Cleared ${result.cancelled} queued · stopping ${result.stopping} running`;
+            `已取消 ${result.cancelled} 个排队 · 正在停止 ${result.stopping} 个运行中`;
         await loadDeviceTasks();
         const activityResponse = await fetch(`/api/devices/${encodeURIComponent(udid)}/fragments/activity`);
         if (activityResponse.ok) {
@@ -1463,7 +1626,7 @@ elements.openRemove.addEventListener('click', () => {
 });
 elements.closeRemove.addEventListener('click', () => elements.removeDialog.close());
 elements.calResetAll.addEventListener('click', () => {
-    if (!confirm(`Reset all ${calAppLabel(cal.app)} touch points to the profile defaults?`)) return;
+    if (!confirm(`把 ${calAppLabel(cal.app)} 的触点全部恢复成默认坐标？`)) return;
     cal.overrides = {};
     cal.overridesByApp[cal.app] = {};
     cal.armed = undefined;
@@ -1476,14 +1639,14 @@ function calPointFromEvent(event: PointerEvent | MouseEvent): Point {
 }
 
 async function calSendAction(action: RemoteAction): Promise<void> {
-    elements.calStatus.textContent = 'Sending input…';
+    elements.calStatus.textContent = '正在发送…';
     try {
         await jsonRequest(`/api/devices/${encodeURIComponent(udid)}/remote/action`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify(action),
         });
-        elements.calStatus.textContent = action.type === 'tap' ? `Tapped (${action.x}, ${action.y})` : 'Sent.';
+        elements.calStatus.textContent = action.type === 'tap' ? `已点 (${action.x}, ${action.y})` : '已发送。';
     } catch (error) {
         elements.calStatus.textContent = errorMessage(error);
     }
@@ -1527,7 +1690,7 @@ elements.calScreen.addEventListener('pointercancel', () => { calPointerStart = u
 elements.calSave.addEventListener('click', async () => {
     elements.calSave.disabled = true;
     const appLabel = calAppLabel(cal.app);
-    elements.calStatus.textContent = `Saving ${appLabel}…`;
+    elements.calStatus.textContent = `正在保存 ${appLabel}…`;
     try {
         // Snapshot current edits into the per-app bag before PATCH.
         cal.overridesByApp[cal.app] = { ...cal.overrides };
@@ -1544,8 +1707,8 @@ elements.calSave.addEventListener('click', async () => {
         await loadCalibratePoints(cal.app);
         const count = Object.keys(cal.overrides).length;
         elements.calStatus.textContent = count
-            ? `Saved ${count} ${appLabel} override${count === 1 ? '' : 's'}.`
-            : `Cleared all ${appLabel} overrides.`;
+            ? `已保存 ${count} 个 ${appLabel} 触点。`
+            : `已清除 ${appLabel} 的全部自定义触点。`;
     } catch (error) {
         elements.calStatus.textContent = errorMessage(error);
     } finally {
@@ -1563,10 +1726,10 @@ async function patchPasscode(passcode: string, pending: string, done: string): P
         });
         if (!response.ok) {
             const data = await response.json().catch(() => ({})) as { error?: string };
-            throw new Error(data.error ?? `Request failed (${response.status})`);
+            throw new Error(data.error ?? `请求失败 (${response.status})`);
         }
         const data = await response.json() as { hasPasscode?: boolean };
-        elements.passcodeState.textContent = data.hasPasscode ? '· set' : '· not set';
+        elements.passcodeState.textContent = data.hasPasscode ? '· 已设置' : '· 未设置';
         elements.devicePasscode.value = '';
         elements.passcodeResult.textContent = done;
     } catch (error) {
@@ -1578,15 +1741,15 @@ elements.passcodeForm.addEventListener('submit', (event) => {
     event.preventDefault();
     const value = elements.devicePasscode.value.trim();
     if (!/^\d{4,}$/.test(value)) {
-        elements.passcodeResult.textContent = 'Enter at least four digits.';
+        elements.passcodeResult.textContent = '至少四位数字。';
         return;
     }
-    void patchPasscode(value, 'Saving…', 'Passcode saved.');
+    void patchPasscode(value, '正在保存…', '密码已保存。');
 });
 
 elements.passcodeClear.addEventListener('click', () => {
-    if (!confirm('Clear this device’s passcode? Automation will not be able to unlock a locked phone.')) return;
-    void patchPasscode('', 'Clearing…', 'Passcode cleared.');
+    if (!confirm('清除这台设备的解锁密码？锁着的手机就没法自动解开了。')) return;
+    void patchPasscode('', '正在清除…', '密码已清除。');
 });
 
 document.addEventListener('click', (event) => {
@@ -1595,11 +1758,11 @@ document.addEventListener('click', (event) => {
     event.preventDefault();
     const title = document.querySelector('.device-name')?.textContent ?? '';
     const current = title.replace(/\s+/g, ' ').trim();
-    const next = window.prompt('Rename this phone for the farm grid', current);
+    const next = window.prompt('给这台手机起个名字', current);
     if (next === null) return;
     const name = next.replace(/\s+/g, ' ').trim();
     if (!name) {
-        window.alert('Name cannot be empty');
+        window.alert('名字不能为空');
         return;
     }
     button.disabled = true;
@@ -1612,7 +1775,7 @@ document.addEventListener('click', (event) => {
             });
             document.title = `${name} · IOS AGENTS`;
             const response = await fetch(`/api/devices/${encodeURIComponent(udid)}/fragments/summary`);
-            if (!response.ok) throw new Error(`Could not refresh device header (${response.status})`);
+            if (!response.ok) throw new Error(`刷新设备标题失败 (${response.status})`);
             const html = await response.text();
             const summary = document.querySelector('#device-summary');
             if (summary) summary.outerHTML = html;
@@ -1627,12 +1790,12 @@ document.addEventListener('click', (event) => {
 
 elements.removeDevice.addEventListener('click', async () => {
     elements.removeDevice.disabled = true;
-    elements.removeResult.textContent = 'Removing…';
+    elements.removeResult.textContent = '正在移除…';
     try {
         const response = await fetch(`/api/devices/${encodeURIComponent(udid)}`, { method: 'DELETE' });
         if (!response.ok) {
             const data = await response.json().catch(() => ({})) as { error?: string };
-            throw new Error(data.error ?? `Request failed (${response.status})`);
+            throw new Error(data.error ?? `请求失败 (${response.status})`);
         }
         location.href = '/';
     } catch (error) {
@@ -1669,7 +1832,7 @@ elements.closeTrainSave.addEventListener('click', () => elements.trainSaveDialog
 elements.cancelTrainSave.addEventListener('click', () => elements.trainSaveDialog.close());
 elements.trainSaveForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    elements.trainSaveResult.textContent = 'Saving…';
+    elements.trainSaveResult.textContent = '正在保存…';
     try {
         await jsonRequest(`/api/devices/${encodeURIComponent(udid)}/tiktok/workflows`, {
             method: 'POST',
@@ -1680,7 +1843,7 @@ elements.trainSaveForm.addEventListener('submit', async (event) => {
                 meta: { feed: elements.trainWorkflowFeed.value, source: 'recording' },
             }),
         });
-        elements.trainSaveResult.textContent = 'Saved.';
+        elements.trainSaveResult.textContent = '已保存。';
         trainEvents = [];
         setTrainRecording(false);
         elements.trainSaveDialog.close();
@@ -1698,7 +1861,7 @@ interface StoredWorkflow {
 }
 
 async function swapDeviceActivity(response: Response): Promise<void> {
-    if (!response.ok) throw new Error(`Request failed (${response.status})`);
+    if (!response.ok) throw new Error(`请求失败 (${response.status})`);
     const html = await response.text();
     const activity = document.querySelector('#device-activity');
     if (activity) activity.outerHTML = html;
@@ -1718,12 +1881,12 @@ function appendBuiltinWorkflowRow(options: {
     const configure = document.createElement('button');
     configure.type = 'button';
     configure.className = 'button secondary';
-    configure.textContent = 'Configure';
+    configure.textContent = '配置';
     configure.addEventListener('click', () => options.onConfigure());
     const run = document.createElement('button');
     run.type = 'button';
     run.className = 'button secondary';
-    run.textContent = 'Run 5m';
+    run.textContent = '跑 5 分钟';
     run.addEventListener('click', async () => {
         run.disabled = true;
         try {
@@ -1741,7 +1904,7 @@ function appendBuiltinWorkflowRow(options: {
 
 async function loadWorkflows(): Promise<void> {
     elements.workflowList.classList.add('loading-card');
-    elements.workflowList.innerHTML = '<span class="spinner" aria-hidden="true"></span>Loading workflows…';
+    elements.workflowList.innerHTML = '<span class="spinner" aria-hidden="true"></span>正在读取流程…';
     try {
         const data = await jsonRequest(`/api/devices/${encodeURIComponent(udid)}/tiktok/workflows`) as { workflows: StoredWorkflow[] };
         const workflows = data.workflows ?? [];
@@ -1749,8 +1912,8 @@ async function loadWorkflows(): Promise<void> {
         elements.workflowList.innerHTML = '';
 
         appendBuiltinWorkflowRow({
-            title: 'Instagram · Engage following',
-            meta: 'Built-in · Reels → Friends · like/comment',
+            title: 'Instagram · 关注互动',
+            meta: '内置 · Reels → 好友 · 点赞/评论',
             onConfigure: () => elements.instagramFollowingDoomscrollDialog.showModal(),
             onRun5m: async () => {
                 const form = new FormData();
@@ -1770,8 +1933,8 @@ async function loadWorkflows(): Promise<void> {
         });
 
         appendBuiltinWorkflowRow({
-            title: 'TikTok · Engagement',
-            meta: 'Built-in · Following feed · like/comment/save',
+            title: 'TikTok · 互动',
+            meta: '内置 · 关注页 · 点赞/评论/收藏',
             onConfigure: () => elements.followingDoomscrollDialog.showModal(),
             onRun5m: async () => {
                 const form = new FormData();
@@ -1794,20 +1957,20 @@ async function loadWorkflows(): Promise<void> {
         if (workflows.length === 0) {
             const empty = document.createElement('p');
             empty.className = 'hint';
-            empty.textContent = 'No trained gesture workflows yet. Use Train workflow on the live screen.';
+            empty.textContent = '还没有录好的手势。用左边画面上的「录制流程」。';
             elements.workflowList.append(empty);
             return;
         }
         for (const workflow of workflows) {
             const row = document.createElement('div');
             row.className = 'task-row';
-            row.innerHTML = `<div><strong>${workflow.name}</strong><div class="run-meta">${workflow.steps.length} steps · ${new Date(workflow.createdAt).toLocaleString()}</div></div>`;
+            row.innerHTML = `<div><strong>${workflow.name}</strong><div class="run-meta">${workflow.steps.length} 步 · ${new Date(workflow.createdAt).toLocaleString()}</div></div>`;
             const actions = document.createElement('div');
             actions.className = 'inline-actions';
             const replay = document.createElement('button');
             replay.type = 'button';
             replay.className = 'button secondary';
-            replay.textContent = 'Replay 5m';
+            replay.textContent = '重放 5 分钟';
             replay.addEventListener('click', async () => {
                 replay.disabled = true;
                 try {
@@ -1828,9 +1991,9 @@ async function loadWorkflows(): Promise<void> {
             const remove = document.createElement('button');
             remove.type = 'button';
             remove.className = 'button secondary';
-            remove.textContent = 'Delete';
+            remove.textContent = '删除';
             remove.addEventListener('click', async () => {
-                if (!confirm(`Delete workflow “${workflow.name}”?`)) return;
+                if (!confirm(`删除流程「${workflow.name}」？`)) return;
                 await jsonRequest(`/api/devices/${encodeURIComponent(udid)}/tiktok/workflows/${encodeURIComponent(workflow.id)}`, {
                     method: 'DELETE',
                 });
@@ -1887,7 +2050,7 @@ elements.instagramFollowingDoomscrollDurationButtons.forEach((button) => {
 elements.instagramFollowingDoomscrollForm.addEventListener('htmx:afterRequest', ((event: CustomEvent) => {
     const detail = event.detail as { successful?: boolean; xhr?: XMLHttpRequest };
     if (detail.successful) {
-        elements.instagramFollowingDoomscrollResult.textContent = 'Started.';
+        elements.instagramFollowingDoomscrollResult.textContent = '已启动。';
         elements.instagramFollowingDoomscrollDialog.close();
     } else {
         elements.instagramFollowingDoomscrollResult.textContent = detail.xhr?.responseText
@@ -1940,7 +2103,7 @@ elements.cancelInstagramColdDms.addEventListener('click', () => elements.instagr
 elements.instagramColdDmsForm.addEventListener('htmx:afterRequest', ((event: CustomEvent) => {
     const detail = event.detail as { successful?: boolean; xhr?: XMLHttpRequest };
     if (detail.successful) {
-        elements.instagramColdDmsResult.textContent = 'Started.';
+        elements.instagramColdDmsResult.textContent = '已启动。';
         elements.instagramColdDmsDialog.close();
         void loadDeviceTasks();
     } else {
@@ -1993,7 +2156,7 @@ elements.linkedinConnectCalibrate.addEventListener('click', () => {
 elements.linkedinConnectForm.addEventListener('htmx:afterRequest', ((event: CustomEvent) => {
     const detail = event.detail as { successful?: boolean; xhr?: XMLHttpRequest };
     if (detail.successful) {
-        elements.linkedinConnectResult.textContent = 'Started.';
+        elements.linkedinConnectResult.textContent = '已启动。';
         elements.linkedinConnectDialog.close();
         void loadDeviceTasks();
     } else {
@@ -2017,7 +2180,7 @@ elements.linkedinColdConnectCalibrate.addEventListener('click', () => {
 elements.linkedinColdConnectForm.addEventListener('htmx:afterRequest', ((event: CustomEvent) => {
     const detail = event.detail as { successful?: boolean; xhr?: XMLHttpRequest };
     if (detail.successful) {
-        elements.linkedinColdConnectResult.textContent = 'Started.';
+        elements.linkedinColdConnectResult.textContent = '已启动。';
         elements.linkedinColdConnectDialog.close();
         void loadDeviceTasks();
     } else {
@@ -2029,7 +2192,7 @@ elements.linkedinColdConnectForm.addEventListener('htmx:afterRequest', ((event: 
 elements.followingDoomscrollForm.addEventListener('htmx:afterRequest', ((event: CustomEvent) => {
     const detail = event.detail as { successful?: boolean; xhr?: XMLHttpRequest };
     if (detail.successful) {
-        elements.followingDoomscrollResult.textContent = 'Started.';
+        elements.followingDoomscrollResult.textContent = '已启动。';
         elements.followingDoomscrollDialog.close();
     } else {
         elements.followingDoomscrollResult.textContent = detail.xhr?.responseText

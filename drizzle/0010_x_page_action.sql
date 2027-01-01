@@ -1,0 +1,3 @@
+ALTER TABLE "scheduler"."x_ticks" ADD COLUMN "target_fingerprint" text;--> statement-breakpoint
+CREATE UNIQUE INDEX "x_ticks_page_target_idx" ON "scheduler"."x_ticks" USING btree ("account_id","binding_version","target_fingerprint") WHERE "scheduler"."x_ticks"."target_fingerprint" is not null and "scheduler"."x_ticks"."quota_state" in ('reserved', 'counted');--> statement-breakpoint
+ALTER TABLE "scheduler"."x_ticks" ADD CONSTRAINT "x_ticks_page_action" CHECK ("scheduler"."x_ticks"."target_fingerprint" is null or ("scheduler"."x_ticks"."action" is not null and "scheduler"."x_ticks"."action" in ('like', 'follow', 'comment') and "scheduler"."x_ticks"."evidence" is not null));

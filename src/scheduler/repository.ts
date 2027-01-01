@@ -19,6 +19,31 @@ export interface ExecutionDetail extends ExecutionRow { logs: string[] }
 /** Thrown by setScheduleStatus for a disallowed status change (e.g. resuming a completed schedule). */
 export class ScheduleTransitionError extends Error {}
 
+/** Thrown when a new schedule would land too close to another one on the device. */
+export class ScheduleConflictError extends Error {
+    constructor(readonly gapMinutes: number) {
+        super(`This schedule is within ${gapMinutes} minutes of another schedule on this device`);
+        this.name = 'ScheduleConflictError';
+    }
+}
+
+function timingKind(timing: unknown): string | undefined {
+    return typeof timing === 'object' && timing !== null && !Array.isArray(timing)
+        ? (timing as { kind?: string }).kind
+        : undefined;
+}
+
+/**
+ * Gap checks keep automated schedules from overlapping. Manual "now" tasks are
+ * exempt: operators press them precisely when they want an action, and the
+ * per-device queue already serializes whatever is running. Counting a manual
+ * action against the schedule grid made "回帖 / 立即运行" fail with a generic
+ * 500 whenever a daily session was due soon.
+ */
+export function scheduleConflictApplies(candidateTiming: unknown, otherTiming: unknown): boolean {
+    return timingKind(candidateTiming) !== 'now' && timingKind(otherTiming) !== 'now';
+}
+
 /**
  * Schedule status state machine. A completed or cancelled schedule can only be
  * cancelled — never resumed, which would recompute nextRunAt and re-fire a
@@ -54,7 +79,9 @@ export class SchedulerRepository {
     ): Promise<ScheduleRow> {
         const validated = validateTaskInput(this.plugins, input, devicePluginData, now);
         const nextRunAt = initialRunAt(validated.timing, now);
-        await this.assertNoScheduleConflict(validated.deviceUdid, validated.task, nextRunAt);
+        if (timingKind(validated.timing) !== 'now') {
+            await this.assertNoScheduleConflict(validated.deviceUdid, validated.task, nextRunAt);
+        }
         await ensureDeviceQueue(this.boss, validated.deviceUdid);
         const [schedule] = await this.connection.db.insert(schedules).values({
             deviceUdid: validated.deviceUdid,
@@ -81,9 +108,10 @@ export class SchedulerRepository {
         ));
         for (const other of others) {
             if (other.id === excludeId || !other.nextRunAt) continue;
+            if (timingKind(other.timing) === 'now') continue;
             const otherWindow = estimatedTaskWindow(this.plugins, taskEnvelope(other), other.nextRunAt);
             if (windowsTooClose(candidate, otherWindow, gap)) {
-                throw new Error(`This schedule is within ${gap} minutes of another schedule on this device`);
+                throw new ScheduleConflictError(gap);
             }
         }
     }
@@ -163,7 +191,9 @@ export class SchedulerRepository {
             runWindowMinutes: changes.runWindowMinutes ?? current.runWindowMinutes,
         }, devicePluginData, now);
         const nextRunAt = changes.timing ? initialRunAt(input.timing, now) : current.nextRunAt;
-        if (nextRunAt) await this.assertNoScheduleConflict(input.deviceUdid, input.task, nextRunAt, id);
+        if (nextRunAt && timingKind(input.timing) !== 'now') {
+            await this.assertNoScheduleConflict(input.deviceUdid, input.task, nextRunAt, id);
+        }
         const [updated] = await this.connection.db.update(schedules).set({
             pluginId: input.task.pluginId, taskType: input.task.taskType, taskVersion: input.task.taskVersion,
             payload: input.task.payload, timing: input.timing, runWindowMinutes: input.runWindowMinutes,

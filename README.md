@@ -1,6 +1,8 @@
 # Phone Farm iOS
 
-An open-source, standalone application for operating physical iOS devices and running scheduled TikTok and Instagram workflows. It includes guided device registration, WDA/Appium supervision, live video and remote input, PostgreSQL-backed scheduling, recurring jobs, uploads, execution history, the dashboard/API server, and built-in TikTok + Instagram automation plugins.
+This fork of [Kevs-IOS-Agents](https://github.com/kevinbadi/Kevs-IOS-Agents) adds an X plugin for physical iOS devices. It includes guided device registration, WDA/Appium supervision, live video and remote input, PostgreSQL-backed scheduling, recurring jobs, uploads, execution history, and a dashboard/API server.
+
+**[X setup and account data](docs/x.md)** — bind an account, configure its profile later, and inspect the current screen. Real account profiles, prompts and operating settings belong in your database, not in this repository.
 
 It runs locally as-is; authentication is optional on a loopback bind. Harden it for a shared or exposed deployment by supplying your own `AuthProvider` (`PHONE_FARM_AUTH_PLUGIN`) and process supervision — no fork required. Tasks are persisted as `pluginId`, `taskType`, `taskVersion`, and a JSON payload, so an old schedule can never silently execute a new contract.
 
@@ -37,7 +39,7 @@ npm run worker
 npm run web
 ```
 
-TikTok and Instagram support are enabled by default. Set `PHONE_FARM_PLUGINS` to comma-separated ESM package names to add more task plugins. Set `PHONE_FARM_AUTH_PLUGIN` to an ESM authentication provider before binding `WEB_HOST` outside loopback; startup deliberately fails otherwise.
+X is enabled by default. Set `PHONE_FARM_SOCIAL=1` to load the bundled TikTok, Instagram and LinkedIn plugins as well. Set `PHONE_FARM_PLUGINS` to comma-separated ESM package names to add more task plugins. Set `PHONE_FARM_AUTH_PLUGIN` to an ESM authentication provider before binding `WEB_HOST` outside loopback; startup deliberately fails otherwise.
 
 ## Plugin contract
 

@@ -1,13 +1,11 @@
 import type { AddressInfo } from 'node:net';
 
 import type { AuthProvider, PhoneFarmPlugin } from '../plugin.js';
-import { configuredPluginModules, loadAuthProvider, loadPlugins } from '../loader.js';
+import { loadAuthProvider } from '../loader.js';
 import { PluginRegistry } from '../registry.js';
 import { createSchedulerRuntime } from '../scheduler/runtime.js';
 import { assertSafeBind } from '../security.js';
-import { createTikTokPlugin } from '../tiktok-plugin.js';
-import { createInstagramPlugin } from '../instagram-plugin.js';
-import { createLinkedInPlugin } from '../linkedin-plugin.js';
+import { builtinPlugins } from '../builtins.js';
 import { defaultDashboardTheme } from '../dashboard-theme.js';
 import { DeviceRegistrationService } from '../devices/registration.js';
 import { createApp, type DashboardTheme } from './app.js';
@@ -21,12 +19,7 @@ export interface StartServerOptions {
 }
 
 export async function defaultPlugins(): Promise<PhoneFarmPlugin[]> {
-    return [
-        createTikTokPlugin({ bundleId: process.env.TIKTOK_BUNDLE_ID }),
-        createInstagramPlugin({ bundleId: process.env.INSTAGRAM_BUNDLE_ID }),
-        createLinkedInPlugin({ bundleId: process.env.LINKEDIN_BUNDLE_ID }),
-        ...await loadPlugins(configuredPluginModules()),
-    ];
+    return builtinPlugins();
 }
 
 export async function startServer(options: StartServerOptions = {}) {
@@ -39,7 +32,7 @@ export async function startServer(options: StartServerOptions = {}) {
     assertSafeBind(host, authProvider);
     const plugins = new PluginRegistry(loadedPlugins);
     const scheduler = await createSchedulerRuntime(plugins);
-    const registrations = new DeviceRegistrationService();
+    const registrations = new DeviceRegistrationService({ enabledPluginIds: plugins.list().map(({ id }) => id) });
     await registrations.start();
     const app = await createApp({
         plugins, scheduler: scheduler.repository, authProvider,

@@ -4,7 +4,7 @@ import { mkdtemp, readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import { scheduleTransitionAllowed } from '../src/scheduler/repository.js';
+import { scheduleConflictApplies, scheduleTransitionAllowed } from '../src/scheduler/repository.js';
 import { mutateRegisteredDevices } from '../src/devices/registry.js';
 
 test('scheduleTransitionAllowed blocks resuming a finished schedule', () => {
@@ -15,6 +15,20 @@ test('scheduleTransitionAllowed blocks resuming a finished schedule', () => {
     assert.equal(scheduleTransitionAllowed('completed', 'active'), false);
     assert.equal(scheduleTransitionAllowed('cancelled', 'active'), false);
     assert.equal(scheduleTransitionAllowed('cancelled', 'paused'), false);
+});
+
+test('manual now tasks are exempt from schedule gap checks', () => {
+    const daily = { kind: 'daily', localTime: '16:30', timezone: 'Asia/Shanghai' };
+    const now = { kind: 'now' };
+    // A manual reply pressed 10 minutes before a daily session must still run;
+    // the per-device queue serializes it after/before the session.
+    assert.equal(scheduleConflictApplies(now, daily), false);
+    assert.equal(scheduleConflictApplies(daily, now), false);
+    // Two manual actions may coexist; the queue runs them in order.
+    assert.equal(scheduleConflictApplies(now, now), false);
+    // Scheduled tasks still protect the gap between each other.
+    assert.equal(scheduleConflictApplies(daily, daily), true);
+    assert.equal(scheduleConflictApplies(daily, undefined), true);
 });
 
 test('mutateRegisteredDevices serializes overlapping writes', async () => {

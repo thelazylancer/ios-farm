@@ -50,10 +50,14 @@ export interface PluginProcessSpecification {
     env?: Record<string, string>;
 }
 
+export type TaskDeviceDependency = 'connected' | 'wda-appium';
+
 export interface TaskDefinition<TPayload extends JsonObject = JsonObject> {
     type: string;
     version: number;
     displayName: string;
+    /** Defaults to WDA and Appium. Connected-only tasks use their own device transport. */
+    deviceDependency?: TaskDeviceDependency;
     validate(payload: JsonValue, context: TaskValidationContext): TPayload;
     summarize(payload: TPayload): string;
     estimateDurationMs(payload: TPayload): number;

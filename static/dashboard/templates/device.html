@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Device · IOS AGENTS</title>
+    <title>设备 · IOS AGENTS</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
@@ -21,15 +21,17 @@
                 </span>
             </a>
             <nav class="topbar-nav">
-                <a class="crumb" href="/">Devices</a>
-                <a class="crumb" href="/automations">Automations</a>
-                <a class="crumb" href="/tasks">Tasks</a>
-                <button id="open-tasks" class="button secondary" type="button">Tasks &amp; schedules</button>
-                <button id="open-accounts" class="button secondary" type="button">TikTok accounts</button>
-                <button id="open-instagram-accounts" class="button secondary" type="button">Instagram accounts</button>
-                <button id="open-passcode" class="button secondary" type="button">Passcode</button>
-                <button id="open-calibrate" class="button secondary" type="button">Touch points</button>
-                <button id="open-remove" class="button danger" type="button">Remove device</button>
+                <a class="crumb" href="/#x-accounts">X 账号</a>
+                <a class="crumb" href="/">设备</a>
+                <a class="crumb" href="/automations">自动化</a>
+                <a class="crumb" href="/tasks">任务</a>
+                <button id="open-x-settings" class="button secondary" type="button">X 运营</button>
+                <button id="open-tasks" class="button secondary" type="button">任务和排期</button>
+                <button id="open-accounts" class="button secondary" type="button">TikTok 账号</button>
+                <button id="open-instagram-accounts" class="button secondary" type="button">Instagram 账号</button>
+                <button id="open-passcode" class="button secondary" type="button">锁屏密码</button>
+                <button id="open-calibrate" class="button secondary" type="button">触点</button>
+                <button id="open-remove" class="button danger" type="button">移除设备</button>
                 __PLUGIN_NAV____AUTH_NAV__
             </nav>
         </div>
@@ -37,45 +39,46 @@
     <main class="shell device-shell" data-device-udid="__DEVICE_UDID__">
         <section id="device-summary" class="device-summary loading-card"
             hx-get="/api/devices/__DEVICE_UDID__/fragments/summary" hx-trigger="load" hx-swap="outerHTML">
-            <span class="spinner" aria-hidden="true"></span>Loading device details…
+            <span class="spinner" aria-hidden="true"></span>正在读取设备…
         </section>
+        <div id="plugin-panels" class="plugin-panels">__PLUGIN_PANELS__</div>
         <div class="workspace-grid">
             <section class="panel remote-panel">
                 <div class="section-heading">
-                    <div><span class="eyebrow">Live control</span><h2>Device screen</h2></div>
+                    <div><span class="eyebrow">实时控制</span><h2>手机画面</h2></div>
                     <div class="inline-actions">
-                        <button id="refresh" class="icon-button" type="button">Reconnect</button>
-                        <button id="toggle" class="icon-button" type="button">Pause</button>
-                        <button id="record-screen" class="icon-button" type="button" title="Record the live phone screen for agent context">Record screen</button>
+                        <button id="refresh" class="icon-button" type="button">重连</button>
+                        <button id="toggle" class="icon-button" type="button">暂停</button>
+                        <button id="record-screen" class="icon-button" type="button" title="把手机画面录成视频，方便交给助手看">录屏</button>
                         <span id="record-status" class="run-meta" aria-live="polite" hidden></span>
                     </div>
                 </div>
                 <div class="stream-workspace">
-                    <div class="phone"><img id="screen" alt="Live screen from the connected iPhone" draggable="false"></div>
-                    <div class="remote-controls" aria-label="Device navigation controls">
+                    <div class="phone"><img id="screen" alt="已连接 iPhone 的实时画面" draggable="false"></div>
+                    <div class="remote-controls" aria-label="设备导航">
                         <div class="swipe-pad">
-                            <button class="remote-button up" type="button" data-remote-action="up" aria-label="Swipe up">↑</button>
-                            <button class="remote-button left" type="button" data-remote-action="left" aria-label="Swipe left">←</button>
+                            <button class="remote-button up" type="button" data-remote-action="up" aria-label="上滑">↑</button>
+                            <button class="remote-button left" type="button" data-remote-action="left" aria-label="左滑">←</button>
                             <span class="pad-center" aria-hidden="true"></span>
-                            <button class="remote-button right" type="button" data-remote-action="right" aria-label="Swipe right">→</button>
-                            <button class="remote-button down" type="button" data-remote-action="down" aria-label="Swipe down">↓</button>
+                            <button class="remote-button right" type="button" data-remote-action="right" aria-label="右滑">→</button>
+                            <button class="remote-button down" type="button" data-remote-action="down" aria-label="下滑">↓</button>
                         </div>
                         <div class="system-controls">
-                            <button class="remote-button labeled" type="button" data-remote-action="home"><span aria-hidden="true">⌂</span> Home</button>
-                            <button class="remote-button labeled" type="button" data-remote-action="lock"><span aria-hidden="true">◼</span> Power off</button>
-                            <button class="remote-button labeled" type="button" data-remote-action="wake"><span aria-hidden="true">◻</span> Power on</button>
-                            <button class="remote-button labeled" type="button" data-remote-action="unlock"><span aria-hidden="true">🔓</span> Unlock</button>
-                            <button class="remote-button labeled" type="button" data-remote-action="volumeUp"><span aria-hidden="true">＋</span> Volume up</button>
-                            <button class="remote-button labeled" type="button" data-remote-action="volumeDown"><span aria-hidden="true">−</span> Volume down</button>
+                            <button class="remote-button labeled" type="button" data-remote-action="home"><span aria-hidden="true">⌂</span> 主屏幕</button>
+                            <button class="remote-button labeled" type="button" data-remote-action="lock"><span aria-hidden="true">◼</span> 锁屏</button>
+                            <button class="remote-button labeled" type="button" data-remote-action="wake"><span aria-hidden="true">◻</span> 唤醒</button>
+                            <button class="remote-button labeled" type="button" data-remote-action="unlock"><span aria-hidden="true">🔓</span> 解锁</button>
+                            <button class="remote-button labeled" type="button" data-remote-action="volumeUp"><span aria-hidden="true">＋</span> 音量加</button>
+                            <button class="remote-button labeled" type="button" data-remote-action="volumeDown"><span aria-hidden="true">−</span> 音量减</button>
                         </div>
                     </div>
                 </div>
-                <div id="status" class="stream-status"><span class="dot"></span><span>Waiting for device details…</span></div>
-                <p class="hint">Click to tap and drag to swipe. Remote input pauses while a warmup or engagement session is running. Live video stays on for warmups; it pauses automatically during post/upload (heavier on WDA). <strong>Record screen</strong> captures the live view in-browser (WebM) so you can attach it when briefing an agent.</p>
+                <div id="status" class="stream-status"><span class="dot"></span><span>正在等待设备信息…</span></div>
+                <p class="hint">点击是点按，拖动是滑动。养号或互动在跑时，遥控会暂停。养号时画面保持；发帖和上传时会自动停画面，免得把 WDA 压垮。<strong>录屏</strong>在浏览器里把画面存成 WebM，方便交给助手。</p>
                 <div class="train-bar">
-                    <button id="train-toggle" class="button secondary" type="button">Train workflow</button>
-                    <button id="train-save" class="button primary" type="button" hidden>Save recording</button>
-                    <button id="train-clear" class="button secondary" type="button" hidden>Clear</button>
+                    <button id="train-toggle" class="button secondary" type="button">录制流程</button>
+                    <button id="train-save" class="button primary" type="button" hidden>保存录制</button>
+                    <button id="train-clear" class="button secondary" type="button" hidden>清除</button>
                     <span id="train-status" class="run-meta" aria-live="polite"></span>
                 </div>
                 <ol id="train-steps" class="train-steps" hidden></ol>
@@ -83,70 +86,70 @@
             <div class="action-stack">
                 <section class="panel workflows-panel">
                     <div class="section-heading">
-                        <div><span class="eyebrow">Automations</span><h2>Workflows</h2></div>
+                        <div><span class="eyebrow">自动化</span><h2>流程</h2></div>
                     </div>
-                    <p class="workflows-lead">Pick a job — configure opens in a dialog. Live screen stays on the left.</p>
+                    <p class="workflows-lead">选一个任务。配置在弹窗里打开，左边仍是手机画面。</p>
 
                     <div class="workflow-group">
                         <h3 class="workflow-group-label">TikTok</h3>
                         <div class="workflow-rows">
                             <article class="workflow-row">
                                 <button id="open-doomscroll" class="workflow-tile" type="button">
-                                    <span class="workflow-tile-title">Warmup</span>
-                                    <span class="workflow-tile-desc">For You · age the account</span>
+                                    <span class="workflow-tile-title">养号</span>
+                                    <span class="workflow-tile-desc">推荐页 · 把账号养起来</span>
                                 </button>
-                                <div class="workflow-how" aria-label="How Warmup works">
-                                    <p class="workflow-how-label">How it works</p>
+                                <div class="workflow-how" aria-label="养号怎么跑">
+                                    <p class="workflow-how-label">怎么跑</p>
                                     <ol class="workflow-steps">
-                                        <li><span class="workflow-step-n">1</span><span class="workflow-step-t">Open TikTok</span></li>
-                                        <li><span class="workflow-step-n">2</span><span class="workflow-step-t">Land on For You</span></li>
-                                        <li><span class="workflow-step-n">3</span><span class="workflow-step-t">Watch &amp; swipe</span></li>
-                                        <li><span class="workflow-step-n">4</span><span class="workflow-step-t">Like · save · comment</span></li>
+                                        <li><span class="workflow-step-n">1</span><span class="workflow-step-t">打开 TikTok</span></li>
+                                        <li><span class="workflow-step-n">2</span><span class="workflow-step-t">停在推荐页</span></li>
+                                        <li><span class="workflow-step-n">3</span><span class="workflow-step-t">看一会再滑</span></li>
+                                        <li><span class="workflow-step-n">4</span><span class="workflow-step-t">点赞 · 收藏 · 评论</span></li>
                                     </ol>
                                 </div>
                             </article>
                             <article class="workflow-row">
                                 <button id="open-following-doomscroll" class="workflow-tile" type="button">
-                                    <span class="workflow-tile-title">Engagement</span>
-                                    <span class="workflow-tile-desc">Following feed · stay on people you follow</span>
+                                    <span class="workflow-tile-title">互动</span>
+                                    <span class="workflow-tile-desc">关注页 · 停在已关注的人</span>
                                 </button>
-                                <div class="workflow-how" aria-label="How Engagement works">
-                                    <p class="workflow-how-label">How it works</p>
+                                <div class="workflow-how" aria-label="互动怎么跑">
+                                    <p class="workflow-how-label">怎么跑</p>
                                     <ol class="workflow-steps">
-                                        <li><span class="workflow-step-n">1</span><span class="workflow-step-t">Open TikTok</span></li>
-                                        <li><span class="workflow-step-n">2</span><span class="workflow-step-t">Switch to Following</span></li>
-                                        <li><span class="workflow-step-n">3</span><span class="workflow-step-t">Watch followed creators</span></li>
-                                        <li><span class="workflow-step-n">4</span><span class="workflow-step-t">Engage · keep scrolling</span></li>
+                                        <li><span class="workflow-step-n">1</span><span class="workflow-step-t">打开 TikTok</span></li>
+                                        <li><span class="workflow-step-n">2</span><span class="workflow-step-t">切到关注页</span></li>
+                                        <li><span class="workflow-step-n">3</span><span class="workflow-step-t">看已关注的人</span></li>
+                                        <li><span class="workflow-step-n">4</span><span class="workflow-step-t">互动，然后继续滑</span></li>
                                     </ol>
                                 </div>
                             </article>
                             <article class="workflow-row">
                                 <button id="open-post" class="workflow-tile" type="button">
-                                    <span class="workflow-tile-title">Create a post</span>
-                                    <span class="workflow-tile-desc">Publish video / slideshow · schedule when it runs</span>
+                                    <span class="workflow-tile-title">发一条</span>
+                                    <span class="workflow-tile-desc">发视频或图集 · 可以现在发，也可以排期</span>
                                 </button>
-                                <div class="workflow-how" aria-label="How Create a post works">
-                                    <p class="workflow-how-label">How it works</p>
+                                <div class="workflow-how" aria-label="发帖怎么跑">
+                                    <p class="workflow-how-label">怎么跑</p>
                                     <ol class="workflow-steps">
-                                        <li><span class="workflow-step-n">1</span><span class="workflow-step-t">Import to Photos</span></li>
-                                        <li><span class="workflow-step-n">2</span><span class="workflow-step-t">Create → Upload</span></li>
-                                        <li><span class="workflow-step-n">3</span><span class="workflow-step-t">Pick newest (bottom-right)</span></li>
-                                        <li><span class="workflow-step-n">4</span><span class="workflow-step-t">Caption → publish</span></li>
+                                        <li><span class="workflow-step-n">1</span><span class="workflow-step-t">先导入相册</span></li>
+                                        <li><span class="workflow-step-n">2</span><span class="workflow-step-t">创建，再上传</span></li>
+                                        <li><span class="workflow-step-n">3</span><span class="workflow-step-t">选最新的（右下角）</span></li>
+                                        <li><span class="workflow-step-n">4</span><span class="workflow-step-t">写文案，再发布</span></li>
                                     </ol>
                                 </div>
                             </article>
                             <article class="workflow-row">
                                 <a id="open-pipeline" class="workflow-tile" href="/automations?template=pipeline&amp;device=__DEVICE_UDID__">
-                                    <span class="workflow-tile-title">Post pipeline</span>
-                                    <span class="workflow-tile-desc">Queue video + caption · auto at 12/3/6/9 PM ET</span>
+                                    <span class="workflow-tile-title">发帖队列</span>
+                                    <span class="workflow-tile-desc">视频加文案排队 · 美东 12/3/6/9 点自动发</span>
                                 </a>
-                                <div class="workflow-how" aria-label="How Post pipeline works">
-                                    <p class="workflow-how-label">How it works</p>
+                                <div class="workflow-how" aria-label="发帖队列怎么跑">
+                                    <p class="workflow-how-label">怎么跑</p>
                                     <ol class="workflow-steps">
-                                        <li><span class="workflow-step-n">1</span><span class="workflow-step-t">Add video + title</span></li>
-                                        <li><span class="workflow-step-n">2</span><span class="workflow-step-t">Sits in queue</span></li>
-                                        <li><span class="workflow-step-n">3</span><span class="workflow-step-t">Check at 12/3/6/9 PM ET</span></li>
-                                        <li><span class="workflow-step-n">4</span><span class="workflow-step-t">Publish to TikTok</span></li>
+                                        <li><span class="workflow-step-n">1</span><span class="workflow-step-t">加上视频和标题</span></li>
+                                        <li><span class="workflow-step-n">2</span><span class="workflow-step-t">先在队列里等</span></li>
+                                        <li><span class="workflow-step-n">3</span><span class="workflow-step-t">美东 12/3/6/9 点检查</span></li>
+                                        <li><span class="workflow-step-n">4</span><span class="workflow-step-t">发到 TikTok</span></li>
                                     </ol>
                                 </div>
                             </article>
@@ -157,16 +160,16 @@
                         <h3 class="workflow-group-label">Instagram</h3>
                         <div class="workflow-grid">
                             <button id="open-instagram-doomscroll" class="workflow-tile" type="button">
-                                <span class="workflow-tile-title">Warmup</span>
-                                <span class="workflow-tile-desc">Reels · age the account</span>
+                                <span class="workflow-tile-title">养号</span>
+                                <span class="workflow-tile-desc">Reels · 把账号养起来</span>
                             </button>
                             <button id="open-instagram-following-doomscroll" class="workflow-tile" type="button">
-                                <span class="workflow-tile-title">Engage following</span>
-                                <span class="workflow-tile-desc">Reels Friends · soft recovery</span>
+                                <span class="workflow-tile-title">关注互动</span>
+                                <span class="workflow-tile-desc">Reels 好友页 · 偏了会自己拉回来</span>
                             </button>
                             <button id="open-instagram-cold-dms" class="workflow-tile" type="button">
-                                <span class="workflow-tile-title">Cold DMs</span>
-                                <span class="workflow-tile-desc">Lead list or handles · compose &amp; send</span>
+                                <span class="workflow-tile-title">冷私信</span>
+                                <span class="workflow-tile-desc">名单或账号名 · 写好再发送</span>
                             </button>
                         </div>
                     </div>
@@ -176,31 +179,127 @@
                         <div class="workflow-rows">
                             <article class="workflow-row">
                                 <button id="open-linkedin-cold-connect" class="workflow-tile" type="button">
-                                    <span class="workflow-tile-title">Cold connect</span>
-                                    <span class="workflow-tile-desc">5 connects per run · personalized note</span>
+                                    <span class="workflow-tile-title">带备注建联</span>
+                                    <span class="workflow-tile-desc">每次最多 5 个 · 带个性化备注</span>
                                 </button>
-                                <div class="workflow-how" aria-label="How Cold connect works">
-                                    <p class="workflow-how-label">How it works</p>
+                                <div class="workflow-how" aria-label="带备注建联怎么跑">
+                                    <p class="workflow-how-label">怎么跑</p>
                                     <ol class="workflow-steps">
-                                        <li><span class="workflow-step-n">1</span><span class="workflow-step-t">Open LinkedIn</span></li>
-                                        <li><span class="workflow-step-n">2</span><span class="workflow-step-t">Tap Search (top middle)</span></li>
-                                        <li><span class="workflow-step-n">3</span><span class="workflow-step-t">Search the person</span></li>
-                                        <li><span class="workflow-step-n">4</span><span class="workflow-step-t">Menu · Connect · Add note · Send</span></li>
+                                        <li><span class="workflow-step-n">1</span><span class="workflow-step-t">打开 LinkedIn</span></li>
+                                        <li><span class="workflow-step-n">2</span><span class="workflow-step-t">点顶部中间的搜索</span></li>
+                                        <li><span class="workflow-step-n">3</span><span class="workflow-step-t">搜这个人</span></li>
+                                        <li><span class="workflow-step-n">4</span><span class="workflow-step-t">菜单 · 建联 · 加备注 · 发送</span></li>
                                     </ol>
                                 </div>
                             </article>
                             <article class="workflow-row">
                                 <button id="open-linkedin-connect" class="workflow-tile" type="button">
-                                    <span class="workflow-tile-title">Connection request</span>
-                                    <span class="workflow-tile-desc">5 connects per run · send without note</span>
+                                    <span class="workflow-tile-title">无备注建联</span>
+                                    <span class="workflow-tile-desc">每次最多 5 个 · 不写备注直接发</span>
                                 </button>
-                                <div class="workflow-how" aria-label="How Connection request works">
-                                    <p class="workflow-how-label">How it works</p>
+                                <div class="workflow-how" aria-label="无备注建联怎么跑">
+                                    <p class="workflow-how-label">怎么跑</p>
                                     <ol class="workflow-steps">
-                                        <li><span class="workflow-step-n">1</span><span class="workflow-step-t">Open LinkedIn</span></li>
-                                        <li><span class="workflow-step-n">2</span><span class="workflow-step-t">Tap Search (top middle)</span></li>
-                                        <li><span class="workflow-step-n">3</span><span class="workflow-step-t">Search the person</span></li>
-                                        <li><span class="workflow-step-n">4</span><span class="workflow-step-t">Menu · Connect · Send without note</span></li>
+                                        <li><span class="workflow-step-n">1</span><span class="workflow-step-t">打开 LinkedIn</span></li>
+                                        <li><span class="workflow-step-n">2</span><span class="workflow-step-t">点顶部中间的搜索</span></li>
+                                        <li><span class="workflow-step-n">3</span><span class="workflow-step-t">搜这个人</span></li>
+                                        <li><span class="workflow-step-n">4</span><span class="workflow-step-t">菜单 · 建联 · 不写备注发送</span></li>
+                                    </ol>
+                                </div>
+                            </article>
+                        </div>
+                    </div>
+
+                    <div class="workflow-group">
+                        <h3 class="workflow-group-label">X</h3>
+                        <div class="workflow-rows">
+                            <article class="workflow-row">
+                                <button id="open-x-browse" class="workflow-tile" type="button">
+                                    <span class="workflow-tile-title">养号</span>
+                                    <span class="workflow-tile-desc">只浏览 · 不写任何内容</span>
+                                </button>
+                                <div class="workflow-how" aria-label="X 养号怎么跑">
+                                    <p class="workflow-how-label">怎么跑</p>
+                                    <ol class="workflow-steps">
+                                        <li><span class="workflow-step-n">1</span><span class="workflow-step-t">打开 X</span></li>
+                                        <li><span class="workflow-step-n">2</span><span class="workflow-step-t">停在首页</span></li>
+                                        <li><span class="workflow-step-n">3</span><span class="workflow-step-t">阅读，停留</span></li>
+                                        <li><span class="workflow-step-n">4</span><span class="workflow-step-t">滑动，继续</span></li>
+                                    </ol>
+                                </div>
+                            </article>
+                            <article class="workflow-row">
+                                <button id="open-x-run" class="workflow-tile" type="button">
+                                    <span class="workflow-tile-title">互动</span>
+                                    <span class="workflow-tile-desc">按策略点赞、回帖 · 需要先启用</span>
+                                </button>
+                                <div class="workflow-how" aria-label="X 互动怎么跑">
+                                    <p class="workflow-how-label">怎么跑</p>
+                                    <ol class="workflow-steps">
+                                        <li><span class="workflow-step-n">1</span><span class="workflow-step-t">打开 X</span></li>
+                                        <li><span class="workflow-step-n">2</span><span class="workflow-step-t">跳过无关帖</span></li>
+                                        <li><span class="workflow-step-n">3</span><span class="workflow-step-t">点赞或回帖</span></li>
+                                        <li><span class="workflow-step-n">4</span><span class="workflow-step-t">继续浏览</span></li>
+                                    </ol>
+                                </div>
+                            </article>
+                            <article class="workflow-row">
+                                <button id="open-x-reply" class="workflow-tile" type="button">
+                                    <span class="workflow-tile-title">回帖</span>
+                                    <span class="workflow-tile-desc">指定帖子或浏览时选一条 · 回读一致才发送</span>
+                                </button>
+                                <div class="workflow-how" aria-label="X 回帖怎么跑">
+                                    <p class="workflow-how-label">怎么跑</p>
+                                    <ol class="workflow-steps">
+                                        <li><span class="workflow-step-n">1</span><span class="workflow-step-t">打开 X</span></li>
+                                        <li><span class="workflow-step-n">2</span><span class="workflow-step-t">找到目标帖</span></li>
+                                        <li><span class="workflow-step-n">3</span><span class="workflow-step-t">写回帖</span></li>
+                                        <li><span class="workflow-step-n">4</span><span class="workflow-step-t">回读一致才发送</span></li>
+                                    </ol>
+                                </div>
+                            </article>
+                            <article class="workflow-row">
+                                <button id="open-x-post" class="workflow-tile" type="button">
+                                    <span class="workflow-tile-title">发一条</span>
+                                    <span class="workflow-tile-desc">纯文字 · 现在发或排期</span>
+                                </button>
+                                <div class="workflow-how" aria-label="X 发帖怎么跑">
+                                    <p class="workflow-how-label">怎么跑</p>
+                                    <ol class="workflow-steps">
+                                        <li><span class="workflow-step-n">1</span><span class="workflow-step-t">在弹窗写文案</span></li>
+                                        <li><span class="workflow-step-n">2</span><span class="workflow-step-t">选现在或排期</span></li>
+                                        <li><span class="workflow-step-n">3</span><span class="workflow-step-t">进设备队列</span></li>
+                                        <li><span class="workflow-step-n">4</span><span class="workflow-step-t">回读一致才发送</span></li>
+                                    </ol>
+                                </div>
+                            </article>
+                            <article class="workflow-row">
+                                <a id="open-x-queue" class="workflow-tile" href="/automations?template=x-queue&amp;device=__DEVICE_UDID__">
+                                    <span class="workflow-tile-title">发帖队列</span>
+                                    <span class="workflow-tile-desc">文案排队 · 按节奏自动检查</span>
+                                </a>
+                                <div class="workflow-how" aria-label="X 发帖队列怎么跑">
+                                    <p class="workflow-how-label">怎么跑</p>
+                                    <ol class="workflow-steps">
+                                        <li><span class="workflow-step-n">1</span><span class="workflow-step-t">打开自动化页</span></li>
+                                        <li><span class="workflow-step-n">2</span><span class="workflow-step-t">把原文加进队列</span></li>
+                                        <li><span class="workflow-step-n">3</span><span class="workflow-step-t">设检查频率</span></li>
+                                        <li><span class="workflow-step-n">4</span><span class="workflow-step-t">每次只发一条</span></li>
+                                    </ol>
+                                </div>
+                            </article>
+                            <article class="workflow-row">
+                                <button id="open-x-settings-tile" class="workflow-tile" type="button">
+                                    <span class="workflow-tile-title">运营设置</span>
+                                    <span class="workflow-tile-desc">账号、人设、策略、模型 · 启用或暂停</span>
+                                </button>
+                                <div class="workflow-how" aria-label="X 运营设置怎么用">
+                                    <p class="workflow-how-label">怎么用</p>
+                                    <ol class="workflow-steps">
+                                        <li><span class="workflow-step-n">1</span><span class="workflow-step-t">保存账号和人设</span></li>
+                                        <li><span class="workflow-step-n">2</span><span class="workflow-step-t">保存策略</span></li>
+                                        <li><span class="workflow-step-n">3</span><span class="workflow-step-t">真机校验</span></li>
+                                        <li><span class="workflow-step-n">4</span><span class="workflow-step-t">启用自动运营</span></li>
                                     </ol>
                                 </div>
                             </article>
@@ -209,20 +308,20 @@
 
                     <div class="workflow-group trained-workflows">
                         <div class="section-heading">
-                            <div><span class="eyebrow">Trained</span><h3 class="workflow-group-heading">Custom patterns</h3></div>
-                            <button id="refresh-workflows" class="icon-button" type="button">Refresh</button>
+                            <div><span class="eyebrow">已录制</span><h3 class="workflow-group-heading">自定义手势</h3></div>
+                            <button id="refresh-workflows" class="icon-button" type="button">刷新</button>
                         </div>
-                        <div id="workflow-list" class="task-list workflow-list-compact loading-card"><span class="spinner" aria-hidden="true"></span>Loading…</div>
+                        <div id="workflow-list" class="task-list workflow-list-compact loading-card"><span class="spinner" aria-hidden="true"></span>正在读取…</div>
                     </div>
                 </section>
 
                 <section class="panel activity-card">
                     <div class="section-heading">
-                        <div><span class="eyebrow">Device activity</span><h2>Automation log</h2></div>
+                        <div><span class="eyebrow">这台设备</span><h2>自动化日志</h2></div>
                     </div>
                     <section id="device-activity" class="run-panel loading-card"
                         hx-get="/api/devices/__DEVICE_UDID__/fragments/activity" hx-trigger="load" hx-swap="outerHTML">
-                        <span class="spinner" aria-hidden="true"></span>Loading recent activity…
+                        <span class="spinner" aria-hidden="true"></span>正在读取最近的记录…
                     </section>
                 </section>
             </div>
@@ -231,108 +330,108 @@
     <dialog id="tasks-dialog">
         <div class="modal tasks-modal">
             <div class="modal-head">
-                <div><span class="eyebrow">This device</span><h2>Tasks &amp; schedules</h2></div>
+                <div><span class="eyebrow">这台设备</span><h2>任务和排期</h2></div>
                 <div class="inline-actions">
-                    <button id="clear-device-queue" class="button danger" type="button">Clear queue</button>
-                    <a href="/tasks" class="button secondary">View all tasks</a>
-                    <button id="close-tasks" class="icon-button" type="button">Close</button>
+                    <button id="clear-device-queue" class="button danger" type="button">清空队列</button>
+                    <a href="/tasks" class="button secondary">看全部任务</a>
+                    <button id="close-tasks" class="icon-button" type="button">关闭</button>
                 </div>
             </div>
-            <p id="device-queue-status" class="queue-status-line" aria-live="polite">Checking queue…</p>
-            <h3>Schedules</h3>
-            <div id="device-schedules" class="task-list loading-card"><span class="spinner" aria-hidden="true"></span>Loading schedules…</div>
-            <h3>Recent runs</h3>
-            <div id="device-executions" class="task-list loading-card"><span class="spinner" aria-hidden="true"></span>Loading task history…</div>
+            <p id="device-queue-status" class="queue-status-line" aria-live="polite">正在看队列…</p>
+            <h3>排期</h3>
+            <div id="device-schedules" class="task-list loading-card"><span class="spinner" aria-hidden="true"></span>正在读取排期…</div>
+            <h3>最近执行</h3>
+            <div id="device-executions" class="task-list loading-card"><span class="spinner" aria-hidden="true"></span>正在读取执行记录…</div>
         </div>
     </dialog>
     <dialog id="accounts-dialog">
         <form id="accounts-form" class="modal">
             <div class="modal-head">
-                <div><span class="eyebrow">TikTok</span><h2>Accounts</h2></div>
-                <button id="close-accounts" class="icon-button" type="button">Close</button>
+                <div><span class="eyebrow">TikTok</span><h2>账号</h2></div>
+                <button id="close-accounts" class="icon-button" type="button">关闭</button>
             </div>
-            <p>Handles already signed in on this device. Leave empty to use only the currently active account.</p>
-            <label for="device-accounts">Account handles</label>
+            <p>这台手机上已经登录的账号。留空就只用当前这个。</p>
+            <label for="device-accounts">账号名</label>
             <input id="device-accounts" type="text" value="__TIKTOK_ACCOUNTS_VALUE__" placeholder="@account_one, @account_two">
-            <div class="form-actions"><span id="accounts-result" class="run-meta" aria-live="polite"></span><span class="spacer"></span><button class="button primary" type="submit">Save accounts</button></div>
+            <div class="form-actions"><span id="accounts-result" class="run-meta" aria-live="polite"></span><span class="spacer"></span><button class="button primary" type="submit">保存账号</button></div>
         </form>
     </dialog>
     <dialog id="instagram-accounts-dialog">
         <form id="instagram-accounts-form" class="modal">
             <div class="modal-head">
-                <div><span class="eyebrow">Instagram</span><h2>Accounts</h2></div>
-                <button id="close-instagram-accounts" class="icon-button" type="button">Close</button>
+                <div><span class="eyebrow">Instagram</span><h2>账号</h2></div>
+                <button id="close-instagram-accounts" class="icon-button" type="button">关闭</button>
             </div>
-            <p>Handles already signed in on this device. Leave empty to use only the currently active account.</p>
-            <label for="instagram-device-accounts">Account handles</label>
+            <p>这台手机上已经登录的账号。留空就只用当前这个。</p>
+            <label for="instagram-device-accounts">账号名</label>
             <input id="instagram-device-accounts" type="text" value="__INSTAGRAM_ACCOUNTS_VALUE__" placeholder="@account_one, @account_two">
-            <div class="form-actions"><span id="instagram-accounts-result" class="run-meta" aria-live="polite"></span><span class="spacer"></span><button class="button primary" type="submit">Save accounts</button></div>
+            <div class="form-actions"><span id="instagram-accounts-result" class="run-meta" aria-live="polite"></span><span class="spacer"></span><button class="button primary" type="submit">保存账号</button></div>
         </form>
     </dialog>
     <dialog id="passcode-dialog">
         <form id="passcode-form" class="modal" autocomplete="off">
             <div class="modal-head">
-                <div><span class="eyebrow">This device</span><h2>Unlock passcode</h2></div>
-                <button id="close-passcode" class="icon-button" type="button">Close</button>
+                <div><span class="eyebrow">这台设备</span><h2>解锁密码</h2></div>
+                <button id="close-passcode" class="icon-button" type="button">关闭</button>
             </div>
-            <p>Used to wake and unlock the phone before automation. Kept in <code>devices.json</code> and never shown again.</p>
-            <label for="device-passcode">Passcode <span id="passcode-state" class="run-meta">__DEVICE_HASPASSCODE__</span></label>
-            <input id="device-passcode" type="password" inputmode="numeric" autocomplete="new-password" placeholder="4+ digits">
+            <p>自动化开始前用来唤醒并解锁。只存在 <code>devices.json</code> 里，保存后不再显示。</p>
+            <label for="device-passcode">密码 <span id="passcode-state" class="run-meta">__DEVICE_HASPASSCODE__</span></label>
+            <input id="device-passcode" type="password" inputmode="numeric" autocomplete="new-password" placeholder="至少 4 位">
             <div class="form-actions">
                 <span id="passcode-result" class="run-meta" aria-live="polite"></span><span class="spacer"></span>
-                <button id="passcode-clear" class="button secondary" type="button">Clear</button>
-                <button class="button primary" type="submit">Save passcode</button>
+                <button id="passcode-clear" class="button secondary" type="button">清除</button>
+                <button class="button primary" type="submit">保存密码</button>
             </div>
         </form>
     </dialog>
     <dialog id="remove-dialog">
         <form class="modal" method="dialog">
             <div class="modal-head">
-                <div><span class="eyebrow">This device</span><h2>Remove device</h2></div>
-                <button id="close-remove" class="icon-button" type="button">Close</button>
+                <div><span class="eyebrow">这台设备</span><h2>移除设备</h2></div>
+                <button id="close-remove" class="icon-button" type="button">关闭</button>
             </div>
-            <p>This cancels every schedule for the device and forgets its configuration (passcode, accounts, touch points). WebDriverAgent stays installed on the phone.</p>
+            <p>会取消这台设备的全部排期，并忘掉密码、账号和触点。手机上的 WebDriverAgent 不会卸掉。</p>
             <div class="form-actions">
                 <span id="remove-result" class="run-meta" aria-live="polite"></span><span class="spacer"></span>
-                <button id="remove-device" class="button danger" type="button">Remove device</button>
+                <button id="remove-device" class="button danger" type="button">移除设备</button>
             </div>
         </form>
     </dialog>
     <dialog id="calibrate-dialog">
         <form id="calibrate-form" class="modal calibrate-modal" method="dialog">
             <div class="modal-head">
-                <div><span class="eyebrow">This device</span><h2>Calibrate touch points</h2></div>
-                <button id="close-calibrate" class="icon-button" type="button">Close</button>
+                <div><span class="eyebrow">这台设备</span><h2>校准触点</h2></div>
+                <button id="close-calibrate" class="icon-button" type="button">关闭</button>
             </div>
-            <p>Pick a target, then click where it belongs on the live screen. Untouched targets use the <strong id="cal-profile">…</strong> profile. LinkedIn lists taps per workflow — Cold connect (with note) or Connection request (no note).</p>
+            <p>先选一个目标，再在实时画面上点它该在的位置。没点过的目标用 <strong id="cal-profile">…</strong> 这套默认坐标。LinkedIn 按流程列触点：带备注建联，或不写备注的建联。</p>
             <div class="cal-toolbar">
-                <label for="cal-app">App</label>
+                <label for="cal-app">应用</label>
                 <select id="cal-app">
                     <option value="tiktok">TikTok</option>
                     <option value="instagram">Instagram</option>
                     <option value="linkedin">LinkedIn</option>
                 </select>
                 <span id="cal-workflow-wrap" hidden>
-                    <label for="cal-workflow">Workflow</label>
+                    <label for="cal-workflow">流程</label>
                     <select id="cal-workflow">
-                        <option value="cold-connect">Cold connect</option>
-                        <option value="connect">Connection request</option>
-                        <option value="all">All chrome</option>
+                        <option value="cold-connect">带备注建联</option>
+                        <option value="connect">无备注建联</option>
+                        <option value="all">全部界面</option>
                     </select>
                 </span>
-                <label class="cal-switch"><input id="cal-control" type="checkbox"><span class="cal-switch-track" aria-hidden="true"></span><span>Control device</span></label>
-                <button id="cal-unlock" class="button secondary" type="button"><span aria-hidden="true">🔓</span> Unlock</button>
+                <label class="cal-switch"><input id="cal-control" type="checkbox"><span class="cal-switch-track" aria-hidden="true"></span><span>控制这台设备</span></label>
+                <button id="cal-unlock" class="button secondary" type="button"><span aria-hidden="true">🔓</span> 解锁</button>
             </div>
             <div class="calibrate-body">
-                <div class="calibrate-screen"><img id="cal-screen" alt="Live screen"><div id="cal-markers" class="cal-markers" aria-hidden="true"></div></div>
+                <div class="calibrate-screen"><img id="cal-screen" alt="实时画面"><div id="cal-markers" class="cal-markers" aria-hidden="true"></div></div>
                 <ul id="cal-points" class="cal-points"></ul>
             </div>
             <p id="cal-status" class="run-meta" aria-live="polite"></p>
             <div class="form-actions">
-                <button id="cal-reset-all" class="button secondary" type="button">Reset all</button>
+                <button id="cal-reset-all" class="button secondary" type="button">全部恢复默认</button>
                 <span class="spacer"></span>
-                <button id="cal-cancel" class="button secondary" type="button">Cancel</button>
-                <button id="cal-save" class="button primary" type="button">Save</button>
+                <button id="cal-cancel" class="button secondary" type="button">取消</button>
+                <button id="cal-save" class="button primary" type="button">保存</button>
             </div>
         </form>
     </dialog>
@@ -340,63 +439,63 @@
         <form id="doomscroll-form" class="modal" hx-post="/api/devices/__DEVICE_UDID__/fragments/scroll-run"
             hx-target="#device-activity" hx-swap="outerHTML" hx-disabled-elt="button">
             <div class="modal-head">
-                <div><span class="eyebrow">TikTok</span><h2>Configure warmup</h2></div>
-                <button id="close-doomscroll" class="icon-button" type="button">Close</button>
+                <div><span class="eyebrow">TikTok</span><h2>配置养号</h2></div>
+                <button id="close-doomscroll" class="icon-button" type="button">关闭</button>
             </div>
-            <p>Timed For You browse session to warm the account — identify, light engagement, scroll.</p>
-            <label for="doomscroll-duration">Duration (minutes)</label>
+            <p>在推荐页按设定时长浏览，用来养号：认出页面、轻轻互动、再滑动。</p>
+            <label for="doomscroll-duration">时长（分钟）</label>
             <input id="doomscroll-duration" name="durationMinutes" type="number" min="1" max="180" value="5" required>
             <div class="duration-shortcuts">
-                <button type="button" data-doomscroll-duration="1">1 min</button>
-                <button type="button" data-doomscroll-duration="5">5 min</button>
-                <button type="button" data-doomscroll-duration="15">15 min</button>
+                <button type="button" data-doomscroll-duration="1">1 分钟</button>
+                <button type="button" data-doomscroll-duration="5">5 分钟</button>
+                <button type="button" data-doomscroll-duration="15">15 分钟</button>
             </div>
-            <label for="doomscroll-personality">Personality</label>
+            <label for="doomscroll-personality">风格</label>
             <select id="doomscroll-personality" name="personality">
-                <option value="skimmer">Skimmer</option>
-                <option value="casual" selected>Casual</option>
-                <option value="engaged">Engaged</option>
-                <option value="dialed">DIALED (engage everything — verify taps)</option>
+                <option value="skimmer">快速滑过</option>
+                <option value="casual" selected>随意</option>
+                <option value="engaged">多互动</option>
+                <option value="dialed">全互动（每条都互动，用来核对点击）</option>
             </select>
-            <label for="doomscroll-account">TikTok account</label>
+            <label for="doomscroll-account">TikTok 账号</label>
             <select id="doomscroll-account" name="account">
-                <option value="">Don't switch</option>__TIKTOK_ACCOUNT_OPTIONS__
+                <option value="">不切换</option>__TIKTOK_ACCOUNT_OPTIONS__
             </select>
-            <fieldset><legend>Engagement</legend><div class="choices">
-                <label><input type="checkbox" name="likeEnabled" checked> Like videos</label>
-                <label><input type="checkbox" name="saveEnabled" checked> Save videos</label>
-                <label><input id="doomscroll-comment-enabled" type="checkbox" name="commentEnabled"> Comment</label>
+            <fieldset><legend>互动</legend><div class="choices">
+                <label><input type="checkbox" name="likeEnabled" checked> 给视频点赞</label>
+                <label><input type="checkbox" name="saveEnabled" checked> 收藏视频</label>
+                <label><input id="doomscroll-comment-enabled" type="checkbox" name="commentEnabled"> 评论</label>
             </div></fieldset>
-            <label for="doomscroll-comment-text">Comment text</label>
+            <label for="doomscroll-comment-text">评论文案</label>
             <input id="doomscroll-comment-text" name="commentText" type="text" maxlength="150" placeholder="🔥" disabled>
-            <p class="hint">Set the comment before starting — automation pastes this preset text (no soft-keyboard typing).</p>
-            <label class="checkbox-option"><input id="doomscroll-recurring" type="checkbox"> Recurring</label>
+            <p class="hint">开始前写好评论。自动化会直接粘贴这段，不会用软键盘一个字一个字打。</p>
+            <label class="checkbox-option"><input id="doomscroll-recurring" type="checkbox"> 重复</label>
             <div id="doomscroll-start-options" class="field">
-                <label for="doomscroll-start-kind">Start</label>
-                <select id="doomscroll-start-kind"><option value="now">Now</option><option value="once">Once</option></select>
+                <label for="doomscroll-start-kind">开始</label>
+                <select id="doomscroll-start-kind"><option value="now">现在</option><option value="once">一次</option></select>
             </div>
             <div id="doomscroll-once-fields" class="schedule-fields" hidden>
-                <div class="field"><label for="doomscroll-run-at">One-time date and time</label><input id="doomscroll-run-at" type="datetime-local"></div>
+                <div class="field"><label for="doomscroll-run-at">一次性的日期和时间</label><input id="doomscroll-run-at" type="datetime-local"></div>
             </div>
             <div id="doomscroll-recurring-fields" class="schedule-fields" hidden>
-                <div class="field"><label for="doomscroll-frequency">Repeat</label><select id="doomscroll-frequency"><option value="daily">Daily</option><option value="weekly">Weekly</option></select></div>
-                <div class="field"><label for="doomscroll-local-time">Time</label><input id="doomscroll-local-time" name="localTime" type="time" value="09:00"></div>
-                <fieldset id="doomscroll-weekday-fields" class="weekday-field" hidden><legend>Days</legend><div class="weekday-options">
-                    <label><input type="checkbox" value="1" checked><span>Mon</span></label><label><input type="checkbox" value="2" checked><span>Tue</span></label>
-                    <label><input type="checkbox" value="3" checked><span>Wed</span></label><label><input type="checkbox" value="4" checked><span>Thu</span></label>
-                    <label><input type="checkbox" value="5" checked><span>Fri</span></label><label><input type="checkbox" value="6"><span>Sat</span></label>
-                    <label><input type="checkbox" value="0"><span>Sun</span></label>
+                <div class="field"><label for="doomscroll-frequency">重复</label><select id="doomscroll-frequency"><option value="daily">每天</option><option value="weekly">每周</option></select></div>
+                <div class="field"><label for="doomscroll-local-time">时间</label><input id="doomscroll-local-time" name="localTime" type="time" value="09:00"></div>
+                <fieldset id="doomscroll-weekday-fields" class="weekday-field" hidden><legend>星期</legend><div class="weekday-options">
+                    <label><input type="checkbox" value="1" checked><span>一</span></label><label><input type="checkbox" value="2" checked><span>二</span></label>
+                    <label><input type="checkbox" value="3" checked><span>三</span></label><label><input type="checkbox" value="4" checked><span>四</span></label>
+                    <label><input type="checkbox" value="5" checked><span>五</span></label><label><input type="checkbox" value="6"><span>六</span></label>
+                    <label><input type="checkbox" value="0"><span>日</span></label>
                 </div></fieldset>
             </div>
-            <div id="doomscroll-run-window-field" class="field schedule-window" hidden><label for="doomscroll-run-window">Run window (minutes)</label><input id="doomscroll-run-window" name="runWindowMinutes" type="number" min="1" max="1440" value="30"></div>
+            <div id="doomscroll-run-window-field" class="field schedule-window" hidden><label for="doomscroll-run-window">可晚多少分钟</label><input id="doomscroll-run-window" name="runWindowMinutes" type="number" min="1" max="1440" value="30"></div>
             <input id="doomscroll-schedule-kind" name="scheduleKind" type="hidden" value="now"><input id="doomscroll-weekdays" name="weekdays" type="hidden" value="1,2,3,4,5">
             <input id="doomscroll-run-at-iso" name="runAt" type="hidden"><input class="browser-timezone" name="timezone" type="hidden">
-            <p class="warning">Save uses a blind bookmark toggle — there is no reliable way to detect whether a video is already saved, so this may unsave one.</p>
+            <p class="warning">收藏是盲点。没法判断这条是不是已经收藏过，所以有可能把已收藏的取消掉。</p>
             <div class="form-actions">
                 <span id="doomscroll-result" class="run-meta" aria-live="polite"></span>
                 <span class="spacer"></span>
-                <button id="cancel-doomscroll" class="button secondary" type="button">Cancel</button>
-                <button class="button primary" type="submit">Start warmup</button>
+                <button id="cancel-doomscroll" class="button secondary" type="button">取消</button>
+                <button class="button primary" type="submit">开始养号</button>
             </div>
         </form>
     </dialog>
@@ -404,168 +503,168 @@
         <form id="following-doomscroll-form" class="modal" hx-post="/api/devices/__DEVICE_UDID__/fragments/following-scroll-run"
             hx-target="#device-activity" hx-swap="outerHTML" hx-disabled-elt="button">
             <div class="modal-head">
-                <div><span class="eyebrow">TikTok</span><h2>Configure engagement</h2></div>
-                <button id="close-following-doomscroll" class="icon-button" type="button">Close</button>
+                <div><span class="eyebrow">TikTok</span><h2>配置互动</h2></div>
+                <button id="close-following-doomscroll" class="icon-button" type="button">关闭</button>
             </div>
-            <p>Opens Home → Following, then identify → engage → scroll while verifying the Following tab via screenshots.</p>
-            <label for="following-doomscroll-duration">Duration (minutes)</label>
+            <p>打开首页再切到关注页，然后认出页面、互动、滑动，并用截图确认还在关注页。</p>
+            <label for="following-doomscroll-duration">时长（分钟）</label>
             <input id="following-doomscroll-duration" name="durationMinutes" type="number" min="1" max="180" value="5" required>
             <div class="duration-shortcuts">
-                <button type="button" data-following-doomscroll-duration="1">1 min</button>
-                <button type="button" data-following-doomscroll-duration="5">5 min</button>
-                <button type="button" data-following-doomscroll-duration="15">15 min</button>
+                <button type="button" data-following-doomscroll-duration="1">1 分钟</button>
+                <button type="button" data-following-doomscroll-duration="5">5 分钟</button>
+                <button type="button" data-following-doomscroll-duration="15">15 分钟</button>
             </div>
-            <label for="following-doomscroll-personality">Personality</label>
+            <label for="following-doomscroll-personality">风格</label>
             <select id="following-doomscroll-personality" name="personality">
-                <option value="skimmer">Skimmer</option>
-                <option value="casual" selected>Casual</option>
-                <option value="engaged">Engaged</option>
-                <option value="dialed">DIALED (engage everything — verify taps)</option>
+                <option value="skimmer">快速滑过</option>
+                <option value="casual" selected>随意</option>
+                <option value="engaged">多互动</option>
+                <option value="dialed">全互动（每条都互动，用来核对点击）</option>
             </select>
-            <label for="following-doomscroll-account">TikTok account</label>
+            <label for="following-doomscroll-account">TikTok 账号</label>
             <select id="following-doomscroll-account" name="account">
-                <option value="">Don't switch</option>__TIKTOK_ACCOUNT_OPTIONS__
+                <option value="">不切换</option>__TIKTOK_ACCOUNT_OPTIONS__
             </select>
-            <fieldset><legend>Engagement</legend><div class="choices">
-                <label><input type="checkbox" name="likeEnabled" checked> Like videos</label>
-                <label><input type="checkbox" name="saveEnabled" checked> Save videos</label>
-                <label><input id="following-comment-enabled" type="checkbox" name="commentEnabled"> Comment</label>
+            <fieldset><legend>互动</legend><div class="choices">
+                <label><input type="checkbox" name="likeEnabled" checked> 给视频点赞</label>
+                <label><input type="checkbox" name="saveEnabled" checked> 收藏视频</label>
+                <label><input id="following-comment-enabled" type="checkbox" name="commentEnabled"> 评论</label>
             </div></fieldset>
-            <label for="following-comment-text">Comment text</label>
-            <input id="following-comment-text" name="commentText" type="text" maxlength="150" placeholder="Nice one 🔥" disabled>
-            <p class="hint">Set the comment before starting — automation pastes this preset text.</p>
+            <label for="following-comment-text">评论文案</label>
+            <input id="following-comment-text" name="commentText" type="text" maxlength="150" placeholder="不错" disabled>
+            <p class="hint">开始前写好评论。自动化会直接粘贴这段。</p>
             <input name="scheduleKind" type="hidden" value="now">
             <input class="browser-timezone" name="timezone" type="hidden">
             <div class="form-actions">
                 <span id="following-doomscroll-result" class="run-meta" aria-live="polite"></span>
                 <span class="spacer"></span>
-                <button id="cancel-following-doomscroll" class="button secondary" type="button">Cancel</button>
-                <button class="button primary" type="submit">Start engagement</button>
+                <button id="cancel-following-doomscroll" class="button secondary" type="button">取消</button>
+                <button class="button primary" type="submit">开始互动</button>
             </div>
         </form>
     </dialog>
     <dialog id="train-save-dialog">
         <form id="train-save-form" class="modal">
             <div class="modal-head">
-                <div><span class="eyebrow">TikTok</span><h2>Save workflow</h2></div>
-                <button id="close-train-save" class="icon-button" type="button">Close</button>
+                <div><span class="eyebrow">TikTok</span><h2>保存流程</h2></div>
+                <button id="close-train-save" class="icon-button" type="button">关闭</button>
             </div>
-            <p>Gestures near known controls are auto-labeled (like, save, comment, swipe). You can refine labels after saving via the API.</p>
-            <label for="train-workflow-name">Name</label>
+            <p>靠近已知按钮的手势会自动标成点赞、收藏、评论或滑动。保存后还可以用接口改标签。</p>
+            <label for="train-workflow-name">名称</label>
             <input id="train-workflow-name" type="text" maxlength="80" placeholder="following-engage" required>
-            <label for="train-workflow-feed">Feed hint</label>
+            <label for="train-workflow-feed">信息流</label>
             <select id="train-workflow-feed">
-                <option value="following" selected>Following</option>
-                <option value="forYou">For You</option>
+                <option value="following" selected>关注页</option>
+                <option value="forYou">推荐页</option>
             </select>
             <div class="form-actions">
                 <span id="train-save-result" class="run-meta" aria-live="polite"></span>
                 <span class="spacer"></span>
-                <button id="cancel-train-save" class="button secondary" type="button">Cancel</button>
-                <button class="button primary" type="submit">Save</button>
+                <button id="cancel-train-save" class="button secondary" type="button">取消</button>
+                <button class="button primary" type="submit">保存</button>
             </div>
         </form>
     </dialog>
     <dialog id="post-dialog">
         <form id="post-form" class="modal">
-            <div class="modal-head"><div><span class="eyebrow">TikTok</span><h2>Create post</h2></div><button id="close-post" class="icon-button" type="button">Close</button></div>
-            <p>Publishes to the signed-in account. Use Start / Recurring below to run now or schedule the automation.</p>
-            <label for="media">Media</label>
+            <div class="modal-head"><div><span class="eyebrow">TikTok</span><h2>发一条</h2></div><button id="close-post" class="icon-button" type="button">关闭</button></div>
+            <p>发到当前登录的账号。下面选现在发，或设成重复。</p>
+            <label for="media">素材</label>
             <input id="media" name="media-picker" type="file" accept="video/*,image/*" multiple required>
             <ol id="media-list"></ol>
-            <label for="music-url">TikTok music URL <small>(optional)</small></label>
+            <label for="music-url">TikTok 音乐链接 <small>（可选）</small></label>
             <input id="music-url" type="url" placeholder="https://www.tiktok.com/music/…">
-            <label for="caption">Caption <small>(optional)</small></label>
-            <textarea id="caption" maxlength="2200" placeholder="Write a caption…"></textarea>
-            <label for="post-account">TikTok account</label>
+            <label for="caption">文案 <small>（可选）</small></label>
+            <textarea id="caption" maxlength="2200" placeholder="写文案…"></textarea>
+            <label for="post-account">TikTok 账号</label>
             <select id="post-account" name="account">
-                <option value="" selected>Don't switch (already signed in)</option>__TIKTOK_ACCOUNT_OPTIONS__
+                <option value="" selected>不切换（用当前登录的）</option>__TIKTOK_ACCOUNT_OPTIONS__
             </select>
-            <p class="hint">Switch only if you need a different account — Profile/switcher taps must be calibrated first.</p>
+            <p class="hint">只有要换账号时才选。个人页和切换按钮的触点要先校准。</p>
             <input type="hidden" name="destination" value="publish">
-            <label class="checkbox-option"><input id="post-recurring" type="checkbox"> Recurring</label>
+            <label class="checkbox-option"><input id="post-recurring" type="checkbox"> 重复</label>
             <div id="post-start-options" class="field">
-                <label for="post-start-kind">Start</label>
-                <select id="post-start-kind"><option value="now">Now</option><option value="once">Once</option></select>
+                <label for="post-start-kind">开始</label>
+                <select id="post-start-kind"><option value="now">现在</option><option value="once">一次</option></select>
             </div>
             <div id="post-once-fields" class="schedule-fields" hidden>
-                <div class="field"><label for="post-run-at">One-time date and time</label><input id="post-run-at" type="datetime-local"></div>
+                <div class="field"><label for="post-run-at">一次性的日期和时间</label><input id="post-run-at" type="datetime-local"></div>
             </div>
             <div id="post-recurring-fields" class="schedule-fields" hidden>
-                <div class="field"><label for="post-frequency">Repeat</label><select id="post-frequency"><option value="daily">Daily</option><option value="weekly">Weekly</option></select></div>
-                <div class="field"><label for="post-local-time">Time</label><input id="post-local-time" type="time" value="09:00"></div>
-                <fieldset id="post-weekday-fields" class="weekday-field" hidden><legend>Days</legend><div class="weekday-options">
-                    <label><input type="checkbox" value="1" checked><span>Mon</span></label><label><input type="checkbox" value="2" checked><span>Tue</span></label>
-                    <label><input type="checkbox" value="3" checked><span>Wed</span></label><label><input type="checkbox" value="4" checked><span>Thu</span></label>
-                    <label><input type="checkbox" value="5" checked><span>Fri</span></label><label><input type="checkbox" value="6"><span>Sat</span></label>
-                    <label><input type="checkbox" value="0"><span>Sun</span></label>
+                <div class="field"><label for="post-frequency">重复</label><select id="post-frequency"><option value="daily">每天</option><option value="weekly">每周</option></select></div>
+                <div class="field"><label for="post-local-time">时间</label><input id="post-local-time" type="time" value="09:00"></div>
+                <fieldset id="post-weekday-fields" class="weekday-field" hidden><legend>星期</legend><div class="weekday-options">
+                    <label><input type="checkbox" value="1" checked><span>一</span></label><label><input type="checkbox" value="2" checked><span>二</span></label>
+                    <label><input type="checkbox" value="3" checked><span>三</span></label><label><input type="checkbox" value="4" checked><span>四</span></label>
+                    <label><input type="checkbox" value="5" checked><span>五</span></label><label><input type="checkbox" value="6"><span>六</span></label>
+                    <label><input type="checkbox" value="0"><span>日</span></label>
                 </div></fieldset>
             </div>
-            <div id="post-run-window-field" class="field schedule-window" hidden><label for="post-run-window">Run window (minutes)</label><input id="post-run-window" type="number" min="1" max="1440" value="30"></div>
-            <div id="publish-confirm" class="publish-confirm visible"><label><input id="confirm-publish" type="checkbox"> I understand this will publish to the signed-in TikTok account.</label></div>
+            <div id="post-run-window-field" class="field schedule-window" hidden><label for="post-run-window">可晚多少分钟</label><input id="post-run-window" type="number" min="1" max="1440" value="30"></div>
+            <div id="publish-confirm" class="publish-confirm visible"><label><input id="confirm-publish" type="checkbox"> 我知道这会发到当前登录的 TikTok 账号。</label></div>
             <p id="post-result" aria-live="polite"></p>
-            <div class="form-actions"><button id="cancel-post" class="button secondary" type="button">Cancel</button><button id="submit-post" class="button primary" type="submit">Publish</button></div>
+            <div class="form-actions"><button id="cancel-post" class="button secondary" type="button">取消</button><button id="submit-post" class="button primary" type="submit">发布</button></div>
         </form>
     </dialog>
     <dialog id="instagram-doomscroll-dialog">
         <form id="instagram-doomscroll-form" class="modal" hx-post="/api/devices/__DEVICE_UDID__/instagram/fragments/scroll-run"
             hx-target="#device-activity" hx-swap="outerHTML" hx-disabled-elt="button">
             <div class="modal-head">
-                <div><span class="eyebrow">Instagram</span><h2>Configure warmup</h2></div>
-                <button id="close-instagram-doomscroll" class="icon-button" type="button">Close</button>
+                <div><span class="eyebrow">Instagram</span><h2>配置养号</h2></div>
+                <button id="close-instagram-doomscroll" class="icon-button" type="button">关闭</button>
             </div>
-            <p>Opens the Reels tab (For You), then identify → like/comment → scroll. Soft-retaps Reels if the session drifts to Home. Save is not used — Reels has no reliable bookmark control.</p>
-            <label for="instagram-doomscroll-duration">Duration (minutes)</label>
+            <p>打开 Reels（推荐）。认出页面后点赞或评论，再滑动。如果滑回首页，会再点一次 Reels。不用收藏，Reels 没有可靠的收藏按钮。</p>
+            <label for="instagram-doomscroll-duration">时长（分钟）</label>
             <input id="instagram-doomscroll-duration" name="durationMinutes" type="number" min="1" max="180" value="5" required>
             <div class="duration-shortcuts">
-                <button type="button" data-instagram-doomscroll-duration="1">1 min</button>
-                <button type="button" data-instagram-doomscroll-duration="5">5 min</button>
-                <button type="button" data-instagram-doomscroll-duration="15">15 min</button>
+                <button type="button" data-instagram-doomscroll-duration="1">1 分钟</button>
+                <button type="button" data-instagram-doomscroll-duration="5">5 分钟</button>
+                <button type="button" data-instagram-doomscroll-duration="15">15 分钟</button>
             </div>
-            <label for="instagram-doomscroll-personality">Personality</label>
+            <label for="instagram-doomscroll-personality">风格</label>
             <select id="instagram-doomscroll-personality" name="personality">
-                <option value="skimmer">Skimmer</option>
-                <option value="casual" selected>Casual</option>
-                <option value="engaged">Engaged</option>
-                <option value="dialed">DIALED (engage everything — verify taps)</option>
+                <option value="skimmer">快速滑过</option>
+                <option value="casual" selected>随意</option>
+                <option value="engaged">多互动</option>
+                <option value="dialed">全互动（每条都互动，用来核对点击）</option>
             </select>
-            <label for="instagram-doomscroll-account">Instagram account</label>
+            <label for="instagram-doomscroll-account">Instagram 账号</label>
             <select id="instagram-doomscroll-account" name="account">
-                <option value="">Don't switch</option>__INSTAGRAM_ACCOUNT_OPTIONS__
+                <option value="">不切换</option>__INSTAGRAM_ACCOUNT_OPTIONS__
             </select>
-            <fieldset><legend>Engagement</legend><div class="choices">
-                <label><input type="checkbox" name="likeEnabled" checked> Like reels</label>
-                <label><input id="instagram-comment-enabled" type="checkbox" name="commentEnabled"> Comment</label>
+            <fieldset><legend>互动</legend><div class="choices">
+                <label><input type="checkbox" name="likeEnabled" checked> 给 Reels 点赞</label>
+                <label><input id="instagram-comment-enabled" type="checkbox" name="commentEnabled"> 评论</label>
             </div></fieldset>
-            <label for="instagram-comment-text">Comment text</label>
-            <input id="instagram-comment-text" name="commentText" type="text" maxlength="150" placeholder="Nice one 🔥" disabled>
-            <p class="hint">Set the comment before starting — automation pastes this preset text.</p>
-            <label class="checkbox-option"><input id="instagram-doomscroll-recurring" type="checkbox"> Recurring</label>
+            <label for="instagram-comment-text">评论文案</label>
+            <input id="instagram-comment-text" name="commentText" type="text" maxlength="150" placeholder="不错" disabled>
+            <p class="hint">开始前写好评论。自动化会直接粘贴这段。</p>
+            <label class="checkbox-option"><input id="instagram-doomscroll-recurring" type="checkbox"> 重复</label>
             <div id="instagram-doomscroll-start-options" class="field">
-                <label for="instagram-doomscroll-start-kind">Start</label>
-                <select id="instagram-doomscroll-start-kind"><option value="now">Now</option><option value="once">Once</option></select>
+                <label for="instagram-doomscroll-start-kind">开始</label>
+                <select id="instagram-doomscroll-start-kind"><option value="now">现在</option><option value="once">一次</option></select>
             </div>
             <div id="instagram-doomscroll-once-fields" class="schedule-fields" hidden>
-                <div class="field"><label for="instagram-doomscroll-run-at">One-time date and time</label><input id="instagram-doomscroll-run-at" type="datetime-local"></div>
+                <div class="field"><label for="instagram-doomscroll-run-at">一次性的日期和时间</label><input id="instagram-doomscroll-run-at" type="datetime-local"></div>
             </div>
             <div id="instagram-doomscroll-recurring-fields" class="schedule-fields" hidden>
-                <div class="field"><label for="instagram-doomscroll-frequency">Repeat</label><select id="instagram-doomscroll-frequency"><option value="daily">Daily</option><option value="weekly">Weekly</option></select></div>
-                <div class="field"><label for="instagram-doomscroll-local-time">Time</label><input id="instagram-doomscroll-local-time" name="localTime" type="time" value="09:00"></div>
-                <fieldset id="instagram-doomscroll-weekday-fields" class="weekday-field" hidden><legend>Days</legend><div class="weekday-options">
-                    <label><input type="checkbox" value="1" checked><span>Mon</span></label><label><input type="checkbox" value="2" checked><span>Tue</span></label>
-                    <label><input type="checkbox" value="3" checked><span>Wed</span></label><label><input type="checkbox" value="4" checked><span>Thu</span></label>
-                    <label><input type="checkbox" value="5" checked><span>Fri</span></label><label><input type="checkbox" value="6"><span>Sat</span></label>
-                    <label><input type="checkbox" value="0"><span>Sun</span></label>
+                <div class="field"><label for="instagram-doomscroll-frequency">重复</label><select id="instagram-doomscroll-frequency"><option value="daily">每天</option><option value="weekly">每周</option></select></div>
+                <div class="field"><label for="instagram-doomscroll-local-time">时间</label><input id="instagram-doomscroll-local-time" name="localTime" type="time" value="09:00"></div>
+                <fieldset id="instagram-doomscroll-weekday-fields" class="weekday-field" hidden><legend>星期</legend><div class="weekday-options">
+                    <label><input type="checkbox" value="1" checked><span>一</span></label><label><input type="checkbox" value="2" checked><span>二</span></label>
+                    <label><input type="checkbox" value="3" checked><span>三</span></label><label><input type="checkbox" value="4" checked><span>四</span></label>
+                    <label><input type="checkbox" value="5" checked><span>五</span></label><label><input type="checkbox" value="6"><span>六</span></label>
+                    <label><input type="checkbox" value="0"><span>日</span></label>
                 </div></fieldset>
             </div>
-            <div id="instagram-doomscroll-run-window-field" class="field schedule-window" hidden><label for="instagram-doomscroll-run-window">Run window (minutes)</label><input id="instagram-doomscroll-run-window" name="runWindowMinutes" type="number" min="1" max="1440" value="30"></div>
+            <div id="instagram-doomscroll-run-window-field" class="field schedule-window" hidden><label for="instagram-doomscroll-run-window">可晚多少分钟</label><input id="instagram-doomscroll-run-window" name="runWindowMinutes" type="number" min="1" max="1440" value="30"></div>
             <input id="instagram-doomscroll-schedule-kind" name="scheduleKind" type="hidden" value="now"><input id="instagram-doomscroll-weekdays" name="weekdays" type="hidden" value="1,2,3,4,5">
             <input id="instagram-doomscroll-run-at-iso" name="runAt" type="hidden"><input class="browser-timezone" name="timezone" type="hidden">
             <div class="form-actions">
                 <span id="instagram-doomscroll-result" class="run-meta" aria-live="polite"></span>
                 <span class="spacer"></span>
-                <button id="cancel-instagram-doomscroll" class="button secondary" type="button">Cancel</button>
-                <button class="button primary" type="submit">Start warmup</button>
+                <button id="cancel-instagram-doomscroll" class="button secondary" type="button">取消</button>
+                <button class="button primary" type="submit">开始养号</button>
             </div>
         </form>
     </dialog>
@@ -573,42 +672,42 @@
         <form id="instagram-following-doomscroll-form" class="modal" hx-post="/api/devices/__DEVICE_UDID__/instagram/fragments/following-scroll-run"
             hx-target="#device-activity" hx-swap="outerHTML" hx-disabled-elt="button">
             <div class="modal-head">
-                <div><span class="eyebrow">Instagram</span><h2>Configure engage following</h2></div>
-                <button id="close-instagram-following-doomscroll" class="icon-button" type="button">Close</button>
+                <div><span class="eyebrow">Instagram</span><h2>配置关注互动</h2></div>
+                <button id="close-instagram-following-doomscroll" class="icon-button" type="button">关闭</button>
             </div>
-            <p>Opens Reels, then Friends, then like/comment → scroll while verifying the Friends header.</p>
-            <label for="instagram-following-doomscroll-duration">Duration (minutes)</label>
+            <p>先打开 Reels，再进好友页，然后点赞或评论并滑动，同时核对还在好友页。</p>
+            <label for="instagram-following-doomscroll-duration">时长（分钟）</label>
             <input id="instagram-following-doomscroll-duration" name="durationMinutes" type="number" min="1" max="180" value="5" required>
             <div class="duration-shortcuts">
-                <button type="button" data-instagram-following-doomscroll-duration="1">1 min</button>
-                <button type="button" data-instagram-following-doomscroll-duration="5">5 min</button>
-                <button type="button" data-instagram-following-doomscroll-duration="15">15 min</button>
+                <button type="button" data-instagram-following-doomscroll-duration="1">1 分钟</button>
+                <button type="button" data-instagram-following-doomscroll-duration="5">5 分钟</button>
+                <button type="button" data-instagram-following-doomscroll-duration="15">15 分钟</button>
             </div>
-            <label for="instagram-following-doomscroll-personality">Personality</label>
+            <label for="instagram-following-doomscroll-personality">风格</label>
             <select id="instagram-following-doomscroll-personality" name="personality">
-                <option value="skimmer">Skimmer</option>
-                <option value="casual" selected>Casual</option>
-                <option value="engaged">Engaged</option>
-                <option value="dialed">DIALED (engage everything — verify taps)</option>
+                <option value="skimmer">快速滑过</option>
+                <option value="casual" selected>随意</option>
+                <option value="engaged">多互动</option>
+                <option value="dialed">全互动（每条都互动，用来核对点击）</option>
             </select>
-            <label for="instagram-following-doomscroll-account">Instagram account</label>
+            <label for="instagram-following-doomscroll-account">Instagram 账号</label>
             <select id="instagram-following-doomscroll-account" name="account">
-                <option value="">Don't switch</option>__INSTAGRAM_ACCOUNT_OPTIONS__
+                <option value="">不切换</option>__INSTAGRAM_ACCOUNT_OPTIONS__
             </select>
-            <fieldset><legend>Engagement</legend><div class="choices">
-                <label><input type="checkbox" name="likeEnabled" checked> Like reels</label>
-                <label><input id="instagram-following-comment-enabled" type="checkbox" name="commentEnabled"> Comment</label>
+            <fieldset><legend>互动</legend><div class="choices">
+                <label><input type="checkbox" name="likeEnabled" checked> 给 Reels 点赞</label>
+                <label><input id="instagram-following-comment-enabled" type="checkbox" name="commentEnabled"> 评论</label>
             </div></fieldset>
-            <label for="instagram-following-comment-text">Comment text</label>
-            <input id="instagram-following-comment-text" name="commentText" type="text" maxlength="150" placeholder="Nice one 🔥" disabled>
-            <p class="hint">Set the comment before starting — automation pastes this preset text.</p>
+            <label for="instagram-following-comment-text">评论文案</label>
+            <input id="instagram-following-comment-text" name="commentText" type="text" maxlength="150" placeholder="不错" disabled>
+            <p class="hint">开始前写好评论。自动化会直接粘贴这段。</p>
             <input name="scheduleKind" type="hidden" value="now">
             <input class="browser-timezone" name="timezone" type="hidden">
             <div class="form-actions">
                 <span id="instagram-following-doomscroll-result" class="run-meta" aria-live="polite"></span>
                 <span class="spacer"></span>
-                <button id="cancel-instagram-following-doomscroll" class="button secondary" type="button">Cancel</button>
-                <button class="button primary" type="submit">Start engage following</button>
+                <button id="cancel-instagram-following-doomscroll" class="button secondary" type="button">取消</button>
+                <button class="button primary" type="submit">开始关注互动</button>
             </div>
         </form>
     </dialog>
@@ -616,38 +715,38 @@
         <form id="instagram-cold-dms-form" class="modal" hx-post="/api/devices/__DEVICE_UDID__/instagram/fragments/cold-dms-run"
             hx-target="#device-activity" hx-swap="outerHTML" hx-disabled-elt="button[type=submit]">
             <div class="modal-head">
-                <div><span class="eyebrow">Instagram</span><h2>Cold DMs</h2></div>
-                <button id="close-instagram-cold-dms" class="icon-button" type="button">Close</button>
+                <div><span class="eyebrow">Instagram</span><h2>冷私信</h2></div>
+                <button id="close-instagram-cold-dms" class="icon-button" type="button">关闭</button>
             </div>
-            <p>Opens Instagram → DM inbox → Compose → recipient → types preset → <strong>Send</strong> → Home → next.</p>
-            <label for="instagram-cold-dms-lead-list">Lead list <small>(next uncontacted batch from data/leads)</small></label>
+            <p>打开 Instagram，进私信，点撰写，选收件人，粘贴预设文案，<strong>发送</strong>，回首页，再下一个。</p>
+            <label for="instagram-cold-dms-lead-list">名单 <small>（从 data/leads 取下一批还没联系的）</small></label>
             <select id="instagram-cold-dms-lead-list" name="lead_list">
-                <option value="">Paste handles instead</option>
+                <option value="">改为手填账号</option>
             </select>
             <div id="instagram-cold-dms-lead-fields" class="lead-fields" hidden>
-                <label for="instagram-cold-dms-lead-batch">Batch size
+                <label for="instagram-cold-dms-lead-batch">每批数量
                     <input id="instagram-cold-dms-lead-batch" name="lead_batch" type="number" min="1" max="25" value="10">
                 </label>
                 <label for="instagram-cold-dms-skip-private">
-                    <input id="instagram-cold-dms-skip-private" name="skip_private" type="checkbox" value="true" checked> Skip private accounts
+                    <input id="instagram-cold-dms-skip-private" name="skip_private" type="checkbox" value="true" checked> 跳过私密账号
                 </label>
             </div>
-            <label for="instagram-cold-dms-handles">Handles <small>(one per line or comma-separated, max 25 — ignored when a lead list is chosen)</small></label>
+            <label for="instagram-cold-dms-handles">账号 <small>（一行一个，或用逗号分隔，最多 25 个。选了名单就忽略这里）</small></label>
             <textarea id="instagram-cold-dms-handles" name="handles" rows="6" placeholder="@creator1&#10;@creator2"></textarea>
-            <label for="instagram-cold-dms-message">Message preset</label>
-            <textarea id="instagram-cold-dms-message" name="message" rows="4" maxlength="1000" required placeholder="Hey — love your content…"></textarea>
-            <label for="instagram-cold-dms-cycles">Cycles per handle</label>
+            <label for="instagram-cold-dms-message">预设私信</label>
+            <textarea id="instagram-cold-dms-message" name="message" rows="4" maxlength="1000" required placeholder="写要发出去的私信…"></textarea>
+            <label for="instagram-cold-dms-cycles">每个账号重复几次</label>
             <input id="instagram-cold-dms-cycles" name="cycles" type="number" min="1" max="10" value="1">
-            <label for="instagram-cold-dms-account">Instagram account</label>
+            <label for="instagram-cold-dms-account">Instagram 账号</label>
             <select id="instagram-cold-dms-account" name="account">
-                <option value="">Don't switch</option>__INSTAGRAM_ACCOUNT_OPTIONS__
+                <option value="">不切换</option>__INSTAGRAM_ACCOUNT_OPTIONS__
             </select>
-            <p class="hint">Calibrate <strong>DM Compose</strong>, <strong>Compose new message</strong>, top result, Message field, and <strong>DM · Send</strong>.</p>
+            <p class="hint">先校准 <strong>私信撰写</strong>、<strong>新建私信</strong>、第一条结果、输入框，以及 <strong>私信 · 发送</strong>。</p>
             <div class="form-actions">
                 <span id="instagram-cold-dms-result" class="run-meta" aria-live="polite"></span>
                 <span class="spacer"></span>
-                <button id="cancel-instagram-cold-dms" class="button secondary" type="button">Cancel</button>
-                <button class="button primary" type="submit">Start cold DMs</button>
+                <button id="cancel-instagram-cold-dms" class="button secondary" type="button">取消</button>
+                <button class="button primary" type="submit">开始冷私信</button>
             </div>
         </form>
     </dialog>
@@ -655,23 +754,23 @@
         <form id="linkedin-connect-form" class="modal" hx-post="/api/devices/__DEVICE_UDID__/linkedin/fragments/connect-run"
             hx-target="#device-activity" hx-swap="outerHTML" hx-disabled-elt="button[type=submit]">
             <div class="modal-head">
-                <div><span class="eyebrow">LinkedIn</span><h2>Connection request</h2></div>
-                <button id="close-linkedin-connect" class="icon-button" type="button">Close</button>
+                <div><span class="eyebrow">LinkedIn</span><h2>无备注建联</h2></div>
+                <button id="close-linkedin-connect" class="icon-button" type="button">关闭</button>
             </div>
-            <p>Search → People → profile → ⋯ → Connect → <strong>Send without note</strong>. Never opens the note composer.</p>
-            <label for="linkedin-connect-lead-csv">Lead CSV <small>(data/linkedin/leads)</small></label>
+            <p>搜索，人，主页，⋯，建联，<strong>不写备注发送</strong>。不会打开备注框。</p>
+            <label for="linkedin-connect-lead-csv">名单 CSV <small>（data/linkedin/leads）</small></label>
             <select id="linkedin-connect-lead-csv" name="lead_csv" required>
-                <option value="">No lead lists found</option>
+                <option value="">没有找到名单</option>
             </select>
-            <label for="linkedin-connect-lead-limit">Connects this run</label>
+            <label for="linkedin-connect-lead-limit">这次建联几个</label>
             <input id="linkedin-connect-lead-limit" name="lead_limit" type="number" min="1" max="10" value="5" required>
-            <p class="hint">Calibrate <strong>Click profile menu</strong>, <strong>Connect</strong>, and <strong>Send without note</strong> under Touch points → LinkedIn → Connection request.</p>
+            <p class="hint">在触点 → LinkedIn → 无备注建联里，校准 <strong>点主页菜单</strong>、<strong>建联</strong> 和 <strong>不写备注发送</strong>。</p>
             <div class="form-actions">
-                <button id="linkedin-connect-calibrate" class="button secondary" type="button">Touch points</button>
+                <button id="linkedin-connect-calibrate" class="button secondary" type="button">触点</button>
                 <span id="linkedin-connect-result" class="run-meta" aria-live="polite"></span>
                 <span class="spacer"></span>
-                <button id="cancel-linkedin-connect" class="button secondary" type="button">Cancel</button>
-                <button class="button primary" type="submit">Start connection requests</button>
+                <button id="cancel-linkedin-connect" class="button secondary" type="button">取消</button>
+                <button class="button primary" type="submit">开始无备注建联</button>
             </div>
         </form>
     </dialog>
@@ -679,25 +778,173 @@
         <form id="linkedin-cold-connect-form" class="modal" hx-post="/api/devices/__DEVICE_UDID__/linkedin/fragments/cold-connect-run"
             hx-target="#device-activity" hx-swap="outerHTML" hx-disabled-elt="button[type=submit]">
             <div class="modal-head">
-                <div><span class="eyebrow">LinkedIn</span><h2>Cold connect</h2></div>
-                <button id="close-linkedin-cold-connect" class="icon-button" type="button">Close</button>
+                <div><span class="eyebrow">LinkedIn</span><h2>带备注建联</h2></div>
+                <button id="close-linkedin-cold-connect" class="icon-button" type="button">关闭</button>
             </div>
-            <p>Same search path, then Add note → type <code>{firstName}</code> note → Add note to invitation.</p>
-            <label for="linkedin-cold-connect-lead-csv">Lead CSV <small>(data/linkedin/leads)</small></label>
+            <p>搜索路径一样，然后加备注，填入带 <code>{firstName}</code> 的句子，再加到邀请里。</p>
+            <label for="linkedin-cold-connect-lead-csv">名单 CSV <small>（data/linkedin/leads）</small></label>
             <select id="linkedin-cold-connect-lead-csv" name="lead_csv" required>
-                <option value="">No lead lists found</option>
+                <option value="">没有找到名单</option>
             </select>
-            <label for="linkedin-cold-connect-lead-limit">Connects this run</label>
+            <label for="linkedin-cold-connect-lead-limit">这次建联几个</label>
             <input id="linkedin-cold-connect-lead-limit" name="lead_limit" type="number" min="1" max="10" value="5" required>
-            <label for="linkedin-cold-connect-note">Note <small>(200 character cap · {firstName} is filled in)</small></label>
-            <textarea id="linkedin-cold-connect-note" name="note" rows="4" maxlength="200" required>Hi {firstName}, we are doing some cool things in marketing and want to connect</textarea>
-            <p class="hint">Calibrate <strong>Click profile menu</strong>, <strong>Add note</strong>, and <strong>Add note to invitation</strong> under Touch points → LinkedIn → Cold connect.</p>
+            <label for="linkedin-cold-connect-note">备注 <small>（最多 200 字 · {firstName} 会换成名字）</small></label>
+            <textarea id="linkedin-cold-connect-note" name="note" rows="4" maxlength="200" required>你好 {firstName}，想和你认识一下</textarea>
+            <p class="hint">在触点 → LinkedIn → 带备注建联里，校准 <strong>点主页菜单</strong>、<strong>加备注</strong> 和 <strong>把备注加到邀请</strong>。</p>
             <div class="form-actions">
-                <button id="linkedin-cold-connect-calibrate" class="button secondary" type="button">Touch points</button>
+                <button id="linkedin-cold-connect-calibrate" class="button secondary" type="button">触点</button>
                 <span id="linkedin-cold-connect-result" class="run-meta" aria-live="polite"></span>
                 <span class="spacer"></span>
-                <button id="cancel-linkedin-cold-connect" class="button secondary" type="button">Cancel</button>
-                <button class="button primary" type="submit">Start cold connect</button>
+                <button id="cancel-linkedin-cold-connect" class="button secondary" type="button">取消</button>
+                <button class="button primary" type="submit">开始带备注建联</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="x-browse-dialog">
+        <form id="x-browse-form" class="modal"
+            hx-post="/api/devices/__DEVICE_UDID__/x/fragments/browse-run"
+            hx-target="#device-activity" hx-swap="outerHTML" hx-disabled-elt="button[type=submit]">
+            <div class="modal-head">
+                <div><span class="eyebrow">X</span><h2>配置养号</h2></div>
+                <button id="close-x-browse" class="icon-button" type="button">关闭</button>
+            </div>
+            <p>打开 X 浏览、停留、滑动。这一场不发帖、不回帖、不点赞。</p>
+            <label for="x-browse-duration">时长（分钟）</label>
+            <input id="x-browse-duration" name="durationMinutes" type="number" min="10" max="90" value="10" required>
+            <div class="duration-shortcuts">
+                <button type="button" data-x-browse-duration="10">10 分钟</button>
+                <button type="button" data-x-browse-duration="20">20 分钟</button>
+                <button type="button" data-x-browse-duration="30">30 分钟</button>
+            </div>
+            <label class="checkbox-option"><input id="x-browse-recurring" type="checkbox"> 重复</label>
+            <div id="x-browse-start-options" class="field">
+                <label for="x-browse-start-kind">开始</label>
+                <select id="x-browse-start-kind"><option value="now">现在</option><option value="once">一次</option></select>
+            </div>
+            <div id="x-browse-once-fields" class="schedule-fields" hidden>
+                <div class="field"><label for="x-browse-run-at">一次性的日期和时间</label><input id="x-browse-run-at" type="datetime-local"></div>
+            </div>
+            <div id="x-browse-recurring-fields" class="schedule-fields" hidden>
+                <div class="field"><label for="x-browse-frequency">重复</label><select id="x-browse-frequency"><option value="daily">每天</option><option value="weekly">每周</option></select></div>
+                <div class="field"><label for="x-browse-local-time">时间</label><input id="x-browse-local-time" name="localTime" type="time" value="09:00"></div>
+                <fieldset id="x-browse-weekday-fields" class="weekday-field" hidden><legend>星期</legend><div class="weekday-options">
+                    <label><input type="checkbox" value="1" checked><span>一</span></label><label><input type="checkbox" value="2" checked><span>二</span></label>
+                    <label><input type="checkbox" value="3" checked><span>三</span></label><label><input type="checkbox" value="4" checked><span>四</span></label>
+                    <label><input type="checkbox" value="5" checked><span>五</span></label><label><input type="checkbox" value="6"><span>六</span></label>
+                    <label><input type="checkbox" value="0"><span>日</span></label>
+                </div></fieldset>
+            </div>
+            <div id="x-browse-run-window-field" class="field schedule-window" hidden><label for="x-browse-run-window">可晚多少分钟</label><input id="x-browse-run-window" name="runWindowMinutes" type="number" min="1" max="1440" value="30"></div>
+            <input id="x-browse-schedule-kind" name="scheduleKind" type="hidden" value="now">
+            <input id="x-browse-weekdays" name="weekdays" type="hidden" value="1,2,3,4,5">
+            <input id="x-browse-run-at-iso" name="runAt" type="hidden">
+            <input class="browser-timezone" name="timezone" type="hidden">
+            <p class="hint">会进设备队列；同一台手机一次只跑一个任务。</p>
+            <p id="x-browse-result" class="run-meta" aria-live="polite"></p>
+            <div class="form-actions">
+                <span class="spacer"></span>
+                <button id="cancel-x-browse" class="button secondary" type="button">取消</button>
+                <button class="button primary" type="submit">开始养号</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="x-run-dialog">
+        <form id="x-run-form" class="modal"
+            hx-post="/api/devices/__DEVICE_UDID__/x/fragments/session-run"
+            hx-target="#device-activity" hx-swap="outerHTML" hx-disabled-elt="button[type=submit]">
+            <div class="modal-head">
+                <div><span class="eyebrow">X</span><h2>立即运行一场</h2></div>
+                <button id="close-x-run" class="icon-button" type="button">关闭</button>
+            </div>
+            <p>按当前策略跑一场自动运营：浏览、点赞、回帖；发帖按策略概率。需要先在运营设置里启用自动运营。</p>
+            <label for="x-run-duration">时长</label>
+            <select id="x-run-duration" name="durationMinutes">
+                <option value="">按策略随机</option>
+                <option value="10">10 分钟</option>
+                <option value="15">15 分钟</option>
+                <option value="20">20 分钟</option>
+                <option value="30">30 分钟</option>
+                <option value="45">45 分钟</option>
+                <option value="60">60 分钟</option>
+            </select>
+            <p class="hint">点赞、回帖、发帖的上限与概率沿用「运营设置」里的策略；这里只调本次时长。</p>
+            <p class="hint">有会话在跑或排队时不会再排一场。这一场会进设备队列。</p>
+            <p id="x-run-result" class="run-meta" aria-live="polite"></p>
+            <div class="form-actions">
+                <span class="spacer"></span>
+                <button id="cancel-x-run" class="button secondary" type="button">取消</button>
+                <button class="button primary" type="submit">开始互动</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="x-reply-dialog">
+        <form id="x-reply-form" class="modal"
+            hx-post="/api/devices/__DEVICE_UDID__/x/fragments/reply-run"
+            hx-target="#device-activity" hx-swap="outerHTML" hx-disabled-elt="button[type=submit]">
+            <div class="modal-head">
+                <div><span class="eyebrow">X</span><h2>回帖</h2></div>
+                <button id="close-x-reply" class="icon-button" type="button">关闭</button>
+            </div>
+            <p>在 X 里找一条帖子回一句。需要先在运营设置里启用自动运营，且发帖器和回复入口都已真机校验。</p>
+            <label for="x-reply-target">目标帖文本 <small>（可选 · 填帖子里的原句）</small></label>
+            <input id="x-reply-target" name="targetText" type="text" placeholder="留空则浏览时自己选一条">
+            <label for="x-reply-text">回帖文案 <small>（可选 · 留空由模型按人设生成）</small></label>
+            <textarea id="x-reply-text" name="text" rows="3" placeholder="要回的原文"></textarea>
+            <p class="hint">目标要达到策略里的最小置信度；回读不一致会取消发送，不会重试。</p>
+            <p id="x-reply-result" class="run-meta" aria-live="polite"></p>
+            <div class="form-actions">
+                <span class="spacer"></span>
+                <button id="cancel-x-reply" class="button secondary" type="button">取消</button>
+                <button class="button primary" type="submit">开始回帖</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="x-post-dialog">
+        <form id="x-post-form" class="modal"
+            hx-post="/api/devices/__DEVICE_UDID__/x/fragments/post-run"
+            hx-target="#device-activity" hx-swap="outerHTML" hx-disabled-elt="button[type=submit]">
+            <div class="modal-head">
+                <div><span class="eyebrow">X</span><h2>发一条</h2></div>
+                <button id="close-x-post" class="icon-button" type="button">关闭</button>
+            </div>
+            <p>纯文字发到当前登录的 X 账号。发帖前会逐字回读，只有完全一致才点发送。</p>
+            <label for="x-post-text">文案 <small>（留空则按人设和发帖提示生成）</small></label>
+            <textarea id="x-post-text" name="text" rows="4" placeholder="要发到 X 上的原文"></textarea>
+            <label class="checkbox-option"><input id="x-post-recurring" type="checkbox"> 重复</label>
+            <div id="x-post-start-options" class="field">
+                <label for="x-post-start-kind">开始</label>
+                <select id="x-post-start-kind"><option value="now">现在</option><option value="once">一次</option></select>
+            </div>
+            <div id="x-post-once-fields" class="schedule-fields" hidden>
+                <div class="field"><label for="x-post-run-at">一次性的日期和时间</label><input id="x-post-run-at" type="datetime-local"></div>
+            </div>
+            <div id="x-post-recurring-fields" class="schedule-fields" hidden>
+                <div class="field"><label for="x-post-frequency">重复</label><select id="x-post-frequency"><option value="daily">每天</option><option value="weekly">每周</option></select></div>
+                <div class="field"><label for="x-post-local-time">时间</label><input id="x-post-local-time" name="localTime" type="time" value="09:00"></div>
+                <fieldset id="x-post-weekday-fields" class="weekday-field" hidden><legend>星期</legend><div class="weekday-options">
+                    <label><input type="checkbox" value="1" checked><span>一</span></label><label><input type="checkbox" value="2" checked><span>二</span></label>
+                    <label><input type="checkbox" value="3" checked><span>三</span></label><label><input type="checkbox" value="4" checked><span>四</span></label>
+                    <label><input type="checkbox" value="5" checked><span>五</span></label><label><input type="checkbox" value="6"><span>六</span></label>
+                    <label><input type="checkbox" value="0"><span>日</span></label>
+                </div></fieldset>
+            </div>
+            <div id="x-post-run-window-field" class="field schedule-window" hidden>
+                <label for="x-post-run-window">可晚多少分钟</label>
+                <input id="x-post-run-window" name="runWindowMinutes" type="number" min="1" max="1440" value="30">
+            </div>
+            <div id="x-post-confirm-field" hidden>
+                <label class="checkbox-option"><input id="x-post-recurring-confirm" name="recurringPublishConfirmed" type="checkbox"> 我确认按所选频率定期发帖</label>
+            </div>
+            <p class="hint">每天 / 每周按浏览器时区；配置或发帖器没校验时会被拒绝。排期进设备任务队列。</p>
+            <input id="x-post-schedule-kind" name="scheduleKind" type="hidden" value="now">
+            <input id="x-post-weekdays" name="weekdays" type="hidden" value="1,2,3,4,5">
+            <input id="x-post-run-at-iso" name="runAt" type="hidden">
+            <input class="browser-timezone" name="timezone" type="hidden">
+            <p id="x-post-result" class="run-meta" aria-live="polite"></p>
+            <div class="form-actions">
+                <span class="spacer"></span>
+                <button id="cancel-x-post" class="button secondary" type="button">取消</button>
+                <button class="button primary" type="submit">排入设备队列</button>
             </div>
         </form>
     </dialog>

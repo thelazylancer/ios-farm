@@ -2,14 +2,11 @@ import type { JobWithMetadata } from 'pg-boss';
 
 import { assertDatabaseReady, createDatabaseConnection } from '../database/client.js';
 import { activeDevices, loadRegisteredDevices } from '../devices/registry.js';
-import { configuredPluginModules, loadPlugins } from '../loader.js';
+import { builtinPlugins } from '../builtins.js';
 import { PluginRegistry } from '../registry.js';
 import { executeAutomation } from './executor.js';
 import { createQueue, ensureDeviceQueue, type ExecutionJob } from './queue.js';
 import { SchedulerRepository } from './repository.js';
-import { createTikTokPlugin } from '../tiktok-plugin.js';
-import { createInstagramPlugin } from '../instagram-plugin.js';
-import { createLinkedInPlugin } from '../linkedin-plugin.js';
 
 export interface WorkerRuntime { close(): Promise<void> }
 
@@ -22,7 +19,8 @@ export async function startWorker(plugins: PluginRegistry): Promise<WorkerRuntim
     const workingQueues = new Set<string>();
 
     const registerDeviceWorkers = async (): Promise<void> => {
-        for (const device of activeDevices(await loadRegisteredDevices())) {
+        const devices = activeDevices(await loadRegisteredDevices()).map((device) => ({ udid: device.udid, name: device.name }));
+        for (const device of devices) {
             const queue = await ensureDeviceQueue(boss, device.udid);
             if (workingQueues.has(queue)) continue;
             await boss.work<ExecutionJob>(queue, { includeMetadata: true }, async ([job]) => {
@@ -61,7 +59,9 @@ export async function startWorker(plugins: PluginRegistry): Promise<WorkerRuntim
     await registerDeviceWorkers();
     await repository.reconcileQueueStates();
     await repository.materializeDue();
-    const materializeTimer = setInterval(() => void repository.materializeDue().catch(console.error), 5_000);
+    const materializeTimer = setInterval(() => {
+        void repository.materializeDue().catch(console.error);
+    }, 5_000);
     const deviceTimer = setInterval(() => void registerDeviceWorkers().catch(console.error), 30_000);
     const cleanupTimer = setInterval(() => {
         void repository.cleanup().catch(console.error);
@@ -81,12 +81,7 @@ export async function startWorker(plugins: PluginRegistry): Promise<WorkerRuntim
 }
 
 async function main(): Promise<void> {
-    const plugins = new PluginRegistry([
-        createTikTokPlugin({ bundleId: process.env.TIKTOK_BUNDLE_ID }),
-        createInstagramPlugin({ bundleId: process.env.INSTAGRAM_BUNDLE_ID }),
-        createLinkedInPlugin({ bundleId: process.env.LINKEDIN_BUNDLE_ID }),
-        ...await loadPlugins(configuredPluginModules()),
-    ]);
+    const plugins = new PluginRegistry(await builtinPlugins());
     const runtime = await startWorker(plugins);
     const shutdown = async (signal: string) => {
         console.log(`Scheduler worker stopping after ${signal}`);

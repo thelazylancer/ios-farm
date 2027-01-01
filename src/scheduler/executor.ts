@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 
-import type { DeviceAutomation, PluginProcessSpecification, TaskExecutionContext } from '../plugin.js';
+import type { DeviceAutomation, PluginProcessSpecification, TaskDeviceDependency, TaskExecutionContext } from '../plugin.js';
 import { discoverConnectedDevices, type Device } from '../devices/discovery.js';
 import { loadRegisteredDevices, type RegisteredDevice } from '../devices/registry.js';
 import { passcodeForDevice } from '../devices/secrets.js';
@@ -27,8 +27,10 @@ export function deviceWaitProblem(options: {
     appiumReady: boolean;
     wdaPort: number;
     appiumPort: number;
+    dependency?: TaskDeviceDependency;
 }): string | undefined {
     if (!options.deviceFound) return 'device is offline';
+    if (options.dependency === 'connected') return undefined;
     if (!options.wdaReady) return `WDA is unavailable on port ${options.wdaPort}`;
     if (!options.appiumReady) return `Appium is unavailable on port ${options.appiumPort}`;
     return undefined;
@@ -55,6 +57,7 @@ function delay(milliseconds: number, signal: AbortSignal): Promise<void> {
 async function waitForDevice(
     execution: ExecutionRow,
     registered: RegisteredDevice,
+    dependency: TaskDeviceDependency,
     signal: AbortSignal,
     onWait: (problem: string) => Promise<void>,
 ): Promise<Device> {
@@ -68,12 +71,14 @@ async function waitForDevice(
         const device = (await discoverConnectedDevices()).find(({ udid }) => udid === execution.deviceUdid);
         const problem = deviceWaitProblem({
             deviceFound: Boolean(device),
-            wdaReady: Boolean(device) && await endpointReady(`http://127.0.0.1:${wdaPort}/status`),
-            appiumReady: Boolean(device) && await endpointReady(`http://${appiumHost}:${appiumPort}/status`),
+            wdaReady: dependency !== 'connected' && Boolean(device) && await endpointReady(`http://127.0.0.1:${wdaPort}/status`),
+            appiumReady: dependency !== 'connected' && Boolean(device) && await endpointReady(`http://${appiumHost}:${appiumPort}/status`),
             wdaPort,
             appiumPort,
+            dependency,
         });
-        if (device && !problem) return device;
+        if (signal.aborted) throw new Error('Execution stopped while waiting for the device');
+        if (device && !problem && Date.now() <= execution.deadlineAt.getTime()) return device;
         lastProblem = problem ?? lastProblem;
         await onWait(lastProblem === lastReported ? '' : lastProblem);
         lastReported = lastProblem;
@@ -81,6 +86,16 @@ async function waitForDevice(
     }
     throw new Error(`Execution window expired: ${lastProblem}`);
 }
+
+const unavailableAutomation = async (): Promise<never> => { throw new Error('This task does not declare WDA/Appium access'); };
+const connectedOnlyAutomation: DeviceAutomation = {
+    activateApp: unavailableAutomation,
+    terminateApp: unavailableAutomation,
+    pause: unavailableAutomation,
+    screenshot: unavailableAutomation,
+    tap: unavailableAutomation,
+    swipe: unavailableAutomation,
+};
 
 function deviceAutomation(registered: RegisteredDevice, passcode: string | undefined): DeviceAutomation {
     const udid = registered.udid;
@@ -172,6 +187,7 @@ export async function executeAutomation(
 ): Promise<TaskExecutionResult> {
     const registered = (await loadRegisteredDevices()).find(({ udid }) => udid === execution.deviceUdid);
     if (!registered) return { exitCode: null, stopped: false, error: 'Device is not registered' };
+    if (registered.disabled) return { exitCode: null, stopped: false, error: 'Device is disabled' };
     if (Date.now() > execution.deadlineAt.getTime()) {
         return { exitCode: null, stopped: false, error: 'Execution window expired before the worker claimed the task' };
     }
@@ -182,28 +198,37 @@ export async function executeAutomation(
     const stopPoll = setInterval(() => void repository.stopRequested(execution.id).then((requested) => {
         if (requested) controller.abort(new Error('Stop requested'));
     }).catch(console.error), 1_000);
-    let device: Device;
+    // The reconcile sweep abandons a running execution whose row has not been
+    // touched for the task's grace window. Real-device steps (WDA navigation,
+    // composer readback, model calls) can stay silent for minutes, so refresh
+    // the row independently of log output instead of letting a healthy task be
+    // cancelled as a "zombie after worker restart".
+    const heartbeat = setInterval(() => {
+        void repository.touchRunning(execution.id).catch(console.error);
+    }, 30_000);
+    let workspaceDirectory: string | undefined;
     try {
-        await repository.appendLogs(execution.id, attempt, ['Checking that the device, WDA, and Appium are ready']);
-        device = await waitForDevice(execution, registered, controller.signal, async (problem) => {
+        const definition = plugins.task({
+            pluginId: execution.pluginId, taskType: execution.taskType, taskVersion: execution.taskVersion, payload: execution.payload,
+        });
+        const dependency = definition.deviceDependency ?? 'wda-appium';
+        const usesWda = dependency !== 'connected';
+        await repository.appendLogs(execution.id, attempt, [usesWda
+            ? 'Checking that the device, WDA, and Appium are ready'
+            : 'Checking that the device is connected']);
+        const device = await waitForDevice(execution, registered, dependency, controller.signal, async (problem) => {
             if (problem) await repository.appendLogs(execution.id, attempt, [`Waiting for the device: ${problem}`]);
             else await repository.touchRunning(execution.id);
         });
-    } catch (error) {
-        clearInterval(stopPoll);
-        signal.removeEventListener('abort', forwardAbort);
-        return { exitCode: null, stopped: controller.signal.aborted, error: error instanceof Error ? error.message : String(error) };
-    }
-    const workspaceDirectory = await mkdtemp(`${os.tmpdir()}/phone-farm-${execution.id}-`);
-    const task = { pluginId: execution.pluginId, taskType: execution.taskType, taskVersion: execution.taskVersion, payload: execution.payload };
-    try {
-        const definition = plugins.task(task);
-        const passcode = await passcodeForDevice(device.udid);
+        workspaceDirectory = await mkdtemp(`${os.tmpdir()}/phone-farm-${execution.id}-`);
+        const passcode = usesWda ? await passcodeForDevice(device.udid) : undefined;
         const environment: NodeJS.ProcessEnv = {
             ...process.env,
             IOS_UDID: device.udid,
-            WDA_URL: `http://127.0.0.1:${registered.wdaLocalPort ?? Number(process.env.WDA_LOCAL_PORT ?? 8100)}`,
-            ...(passcode ? { IOS_PASSCODE: passcode } : {}),
+            ...(usesWda ? {
+                WDA_URL: `http://127.0.0.1:${registered.wdaLocalPort ?? Number(process.env.WDA_LOCAL_PORT ?? 8100)}`,
+                ...(passcode ? { IOS_PASSCODE: passcode } : {}),
+            } : {}),
         };
         const context: TaskExecutionContext = {
             executionId: execution.id,
@@ -211,7 +236,7 @@ export async function executeAutomation(
             workspaceDirectory,
             device,
             devicePluginData: registered.pluginData[execution.pluginId] ?? {},
-            automation: deviceAutomation(registered, passcode),
+            automation: usesWda ? deviceAutomation(registered, passcode) : connectedOnlyAutomation,
             assets: await repository.executionAssets(execution),
             signal: controller.signal,
             log: (line) => repository.appendLogs(execution.id, attempt, [line]),
@@ -220,12 +245,17 @@ export async function executeAutomation(
             completePipelineItem: (id) => repository.completePipelineItem(id),
             failPipelineItem: (id, error) => repository.failPipelineItem(id, error),
         };
+        controller.signal.throwIfAborted();
+        if (Date.now() > execution.deadlineAt.getTime()) throw new Error('Execution window expired before the task started');
+        if (await repository.stopRequested(execution.id)) controller.abort(new Error('Stop requested'));
+        controller.signal.throwIfAborted();
         return await definition.execute(context, execution.payload);
     } catch (error) {
         return { exitCode: null, stopped: controller.signal.aborted, error: error instanceof Error ? error.message : String(error) };
     } finally {
         clearInterval(stopPoll);
+        clearInterval(heartbeat);
         signal.removeEventListener('abort', forwardAbort);
-        await rm(workspaceDirectory, { recursive: true, force: true });
+        if (workspaceDirectory) await rm(workspaceDirectory, { recursive: true, force: true });
     }
 }

@@ -10,6 +10,7 @@ export * from './security.js';
 export * from './tiktok-plugin.js';
 export * from './instagram-plugin.js';
 export * from './linkedin-plugin.js';
+export * from './x-plugin.js';
 export * from './dashboard-theme.js';
 export { activeDevices, loadRegisteredDevices, saveRegisteredDevices } from './devices/registry.js';
 export {

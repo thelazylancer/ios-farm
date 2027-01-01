@@ -11,6 +11,15 @@ static/assets/
 .appium2/
 logs/
 
+# Account material and local device acceptance records are not source files.
+/persona/
+/prompts/
+/docs/x-real-device-redesign.md
+/docs/x-page-actions.md
+
+# Local orchestration state (runtime artifacts, not product code)
+.omc/
+
 # Cold DM lead contact state (per-run outcomes; keep local)
 data/leads/state/
 

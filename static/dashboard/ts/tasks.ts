@@ -65,7 +65,7 @@ function button(label: string, action: () => Promise<void>): HTMLButtonElement {
 }
 
 function renderSchedules(items: Schedule[]): void {
-    if (!items.length) { schedulesElement.className = 'task-list empty-state'; schedulesElement.textContent = 'No schedules yet.'; return; }
+    if (!items.length) { schedulesElement.className = 'task-list empty-state'; schedulesElement.textContent = '还没有排期。'; return; }
     schedulesElement.className = 'task-list';
     schedulesElement.replaceChildren(...items.map((schedule) => {
         const row = document.createElement('article'); row.className = 'task-row';
@@ -75,7 +75,7 @@ function renderSchedules(items: Schedule[]): void {
         copy.append(title, meta);
         const state = document.createElement('span'); state.className = `status ${schedule.status}`; state.textContent = schedule.status;
         const actions = document.createElement('div'); actions.className = 'inline-actions';
-        if (schedule.status === 'active' || schedule.status === 'paused') actions.append(button('Edit', async () => {
+        if (schedule.status === 'active' || schedule.status === 'paused') actions.append(button('编辑', async () => {
             const timingText = window.prompt('Edit timing JSON', JSON.stringify(schedule.timing));
             if (!timingText) return;
             const windowText = window.prompt('Run-within window in minutes', String(schedule.runWindowMinutes));
@@ -90,15 +90,15 @@ function renderSchedules(items: Schedule[]): void {
             });
             await load();
         }));
-        if (schedule.status === 'active') actions.append(button('Pause', async () => { await request(`/api/schedules/${schedule.id}/pause`, { method: 'POST' }); await load(); }));
-        if (schedule.status === 'paused') actions.append(button('Resume', async () => { await request(`/api/schedules/${schedule.id}/resume`, { method: 'POST' }); await load(); }));
-        if (schedule.status !== 'cancelled' && schedule.status !== 'completed') actions.append(button('Cancel', async () => { await request(`/api/schedules/${schedule.id}/cancel`, { method: 'POST' }); await load(); }));
+        if (schedule.status === 'active') actions.append(button('暂停', async () => { await request(`/api/schedules/${schedule.id}/pause`, { method: 'POST' }); await load(); }));
+        if (schedule.status === 'paused') actions.append(button('继续', async () => { await request(`/api/schedules/${schedule.id}/resume`, { method: 'POST' }); await load(); }));
+        if (schedule.status !== 'cancelled' && schedule.status !== 'completed') actions.append(button('取消', async () => { await request(`/api/schedules/${schedule.id}/cancel`, { method: 'POST' }); await load(); }));
         row.append(copy, state, actions); return row;
     }));
 }
 
 function renderExecutions(items: Execution[]): void {
-    if (!items.length) { executionsElement.className = 'task-list empty-state'; executionsElement.textContent = 'No executions yet.'; return; }
+    if (!items.length) { executionsElement.className = 'task-list empty-state'; executionsElement.textContent = '还没有执行记录。'; return; }
     executionsElement.className = 'task-list';
     executionsElement.replaceChildren(...items.map((execution) => {
         const row = document.createElement('article'); row.className = 'task-row';

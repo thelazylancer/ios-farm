@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AppiumAUT>
+  <XCUIElementTypeApplication type="XCUIElementTypeApplication" name="X" label="X">
+    <XCUIElementTypeWindow>
+      <XCUIElementTypeOther name="THFSettingsViewController" label="Settings">
+        <XCUIElementTypeCell name="Account" label="Account" />
+      </XCUIElementTypeOther>
+    </XCUIElementTypeWindow>
+  </XCUIElementTypeApplication>
+</AppiumAUT>

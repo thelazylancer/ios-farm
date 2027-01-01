@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Devices · IOS AGENTS</title>
+    <title>设备 · IOS AGENTS</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
@@ -20,19 +20,29 @@
                     <span class="brand-by">by kevbuilds apps</span>
                 </span>
             </a>
-            <nav class="topbar-nav"><a class="button primary" href="/devices/register">Register device</a><a class="button secondary" href="/demo/devices">Fleet demo</a><a class="button secondary" href="/automations">Automations</a><a class="button secondary" href="/tasks">Tasks</a><button class="button secondary" type="button" hx-get="/api/fragments/devices" hx-target="#device-list" hx-swap="outerHTML">Refresh</button>__PLUGIN_NAV____AUTH_NAV__</nav>
+            <nav class="topbar-nav"><a class="button primary" href="/" aria-current="page">设备</a><a class="button secondary" href="/devices/register">注册设备</a><a class="button secondary" href="/demo/devices">设备演示</a><a class="button secondary" href="/automations">自动化</a><a class="button secondary" href="/tasks">任务</a>__PLUGIN_NAV____AUTH_NAV__</nav>
         </div>
     </header>
     <main class="shell">
         <header class="page-header">
             <div>
-                <span class="eyebrow">Fleet control</span>
-                <h1>Your <em>devices</em></h1>
-                <p>Pick a connected iPhone to drive it live or queue automation.</p>
+                <span class="eyebrow">真机</span>
+                <h1>已注册<em>设备</em></h1>
+                <p>一台手机绑一个账号。账号、人设、策略和模型都在各自的设备面板里配置。</p>
             </div>
         </header>
-        <section id="device-list" class="device-list" hx-get="/api/fragments/devices" hx-trigger="load" hx-swap="outerHTML" aria-live="polite">
-            <div class="loading-card"><span class="spinner" aria-hidden="true"></span>Looking for connected devices…</div>
+
+        <section aria-labelledby="devices-title">
+            <div class="section-heading">
+                <div>
+                    <span class="eyebrow">设备</span>
+                    <h2 id="devices-title">已注册设备</h2>
+                </div>
+                <button class="button secondary" type="button" hx-get="/api/fragments/devices" hx-target="#device-list" hx-swap="outerHTML">刷新设备</button>
+            </div>
+            <section id="device-list" class="device-list" hx-get="/api/fragments/devices" hx-trigger="load" hx-swap="outerHTML" aria-live="polite">
+                <div class="loading-card"><span class="spinner" aria-hidden="true"></span>正在读取设备…</div>
+            </section>
         </section>
     </main>
     <footer class="app-footer">__FOOTER__</footer>

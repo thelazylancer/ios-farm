@@ -92,6 +92,7 @@ export class WdaRemoteControl {
     readonly passcode: string | undefined;
     readonly passcodeKeypadLayout: PasscodeKeypadLayout;
     private cachedScreenInfo: ScreenInfo | undefined;
+    private cachedSessionId: string | undefined;
 
     constructor({
         wdaUrl = process.env.WDA_URL ?? 'http://127.0.0.1:8100',
@@ -210,11 +211,7 @@ export class WdaRemoteControl {
                 throw new RemoteDeviceError('IOS_PASSCODE must contain only digits');
             }
             const { x, y } = passcodeDigitPoint(digit, this.passcodeKeypadLayout);
-            await this.request('/wda/absolute-actions', {
-                method: 'POST',
-                headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ actions: tapActions({ type: 'tap', x, y }) }),
-            });
+            await this.sendTouch({ type: 'tap', x, y });
             await new Promise((resolve) => setTimeout(resolve, 250));
         }
         if (await this.isLocked(udid)) {
@@ -249,12 +246,65 @@ export class WdaRemoteControl {
         // just to validate coordinates on every single tap/swipe.
         const screen = this.cachedScreenInfo ?? await this.getScreenInfo(udid);
         validateAction(action, screen.screenSize);
+        await this.sendTouch(action);
+    }
+
+    /** Patched WDA takes absolute W3C actions. This phone's runner does not, so use its stock routes. */
+    private async sendTouch(action: Extract<RemoteAction, { type: 'tap' | 'swipe' }>): Promise<void> {
         const actions = action.type === 'tap' ? tapActions(action) : swipeActions(action);
-        await this.request('/wda/absolute-actions', {
+        const absolute = await this.post('/wda/absolute-actions', { actions });
+        if (absolute.ok) return;
+        const detail = await absolute.text();
+        if (absolute.status === 404 && detail.includes('unknown command')) {
+            await this.sendStockTouch(action);
+            return;
+        }
+        throw new RemoteDeviceError(`WebDriverAgent returned ${absolute.status}${detail ? `: ${detail}` : ''}`);
+    }
+
+    private async sendStockTouch(action: Extract<RemoteAction, { type: 'tap' | 'swipe' }>): Promise<void> {
+        const sessionId = await this.sessionId();
+        if (action.type === 'tap') {
+            await this.request(`/session/${sessionId}/wda/tap`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ x: action.x, y: action.y }),
+            });
+            return;
+        }
+        await this.request(`/session/${sessionId}/wda/dragfromtoforduration`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ actions }),
+            body: JSON.stringify({
+                fromX: action.startX,
+                fromY: action.startY,
+                toX: action.endX,
+                toY: action.endY,
+                duration: Math.max(0.05, action.durationMs / 1000),
+            }),
         });
+    }
+
+    private async sessionId(): Promise<string> {
+        if (this.cachedSessionId) return this.cachedSessionId;
+        const response = await this.request('/status');
+        const payload = await response.json() as { sessionId?: string };
+        if (!payload.sessionId) throw new RemoteDeviceError('WebDriverAgent has no session');
+        this.cachedSessionId = payload.sessionId;
+        return payload.sessionId;
+    }
+
+    private async post(pathname: string, body: unknown): Promise<Response> {
+        try {
+            return await this.fetch(`${this.wdaUrl}${pathname}`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify(body),
+                signal: AbortSignal.timeout(this.timeoutMs),
+            });
+        } catch (error) {
+            throw new RemoteDeviceError(`WebDriverAgent is unavailable: ${errorMessage(error)}`);
+        }
     }
 }
 

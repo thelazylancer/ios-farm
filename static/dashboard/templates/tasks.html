@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Tasks · IOS AGENTS</title>
+    <title>任务 · IOS AGENTS</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
@@ -19,20 +19,20 @@
                     <span class="brand-by">by kevbuilds apps</span>
                 </span>
             </a>
-            <nav class="topbar-nav"><a class="button secondary" href="/">Devices</a><a class="button secondary" href="/automations">Automations</a><button id="refresh-tasks" class="button secondary" type="button">Refresh</button>__PLUGIN_NAV____AUTH_NAV__</nav>
+            <nav class="topbar-nav"><a class="button primary" href="/#x-accounts">X 账号</a><a class="button secondary" href="/">设备</a><a class="button secondary" href="/automations">自动化</a><button id="refresh-tasks" class="button secondary" type="button">刷新</button>__PLUGIN_NAV____AUTH_NAV__</nav>
         </div>
     </header>
     <main class="shell">
         <header class="page-header">
-            <div><span class="eyebrow">Durable scheduler</span><h1>Queued <em>tasks</em></h1><p>Schedules and execution history across every device.</p></div>
+            <div><span class="eyebrow">调度</span><h1>排队<em>任务</em></h1><p>各设备的排期和执行记录。X 假机账号在首页，不在这里排队。</p></div>
         </header>
         <section class="panel task-section">
-            <div class="section-heading"><div><span class="eyebrow">Queue</span><h2>Schedules</h2></div></div>
-            <div id="schedules" class="task-list loading-card"><span class="spinner"></span>Loading schedules…</div>
+            <div class="section-heading"><div><span class="eyebrow">队列</span><h2>排期</h2></div></div>
+            <div id="schedules" class="task-list loading-card"><span class="spinner"></span>正在读取排期…</div>
         </section>
         <section class="panel task-section">
-            <div class="section-heading"><div><span class="eyebrow">History</span><h2>Executions</h2></div></div>
-            <div id="executions" class="task-list loading-card"><span class="spinner"></span>Loading executions…</div>
+            <div class="section-heading"><div><span class="eyebrow">记录</span><h2>执行</h2></div></div>
+            <div id="executions" class="task-list loading-card"><span class="spinner"></span>正在读取执行记录…</div>
         </section>
     </main>
     <script type="module" src="/assets/tasks.js"></script>

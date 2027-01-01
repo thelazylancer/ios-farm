@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Automations · IOS AGENTS</title>
+    <title>自动化 · IOS AGENTS</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
@@ -20,9 +20,9 @@
                 </span>
             </a>
             <nav class="topbar-nav">
-                <a class="button secondary" href="/">Devices</a>
-                <a class="button secondary" href="/automations" aria-current="page">Automations</a>
-                <a class="button secondary" href="/tasks">Tasks</a>
+                <a class="button secondary" href="/">设备</a>
+                <a class="button secondary" href="/automations" aria-current="page">自动化</a>
+                <a class="button secondary" href="/tasks">任务</a>
                 __PLUGIN_NAV____AUTH_NAV__
             </nav>
         </div>
@@ -30,48 +30,96 @@
     <main class="shell">
         <header class="page-header">
             <div>
-                <span class="eyebrow">Ready to run</span>
-                <h1>Pre-made <em>automations</em></h1>
-                <p>Pick a template, choose a phone, and queue the work. Touch maps and flows are tuned for production layouts.</p>
+                <span class="eyebrow">模板</span>
+                <h1>现成<em>自动化</em></h1>
+                <p>按平台选模板，再选设备。X 的发帖队列在这里配置；X 的账号、策略和模型在设备面板里配置；其余平台沿用各自的设备面板。</p>
             </div>
         </header>
 
         <aside class="layout-preface" role="note">
-            <span class="layout-preface-badge">Layouts</span>
+            <span class="layout-preface-badge">机型</span>
             <div>
-                <strong>Engine tuned for iPhone 13 &amp; iPhone 14</strong>
-                <p>Coordinate profiles, picker rules, and publish paths ship calibrated for the shared 390×844 layout (iPhone 13 / 14). Other models need Touch points calibration before you rely on taps.</p>
+                <strong>按 iPhone 13 和 iPhone 14 调过</strong>
+                <p>坐标、选图规则和发布路径按 390×844（iPhone 13 / 14）校准。别的机型先校准触点，再依赖点击。</p>
             </div>
         </aside>
 
         <section class="panel">
             <div class="section-heading">
-                <div><span class="eyebrow">Catalog</span><h2>Templates</h2></div>
+                <div><span class="eyebrow">目录</span><h2>模板</h2></div>
             </div>
             <div class="automation-template-grid" role="list">
+                <a class="automation-template muted-template" href="/" role="listitem">
+                    <span class="automation-template-app">X</span>
+                    <span class="automation-template-title">自动运营</span>
+                    <span class="automation-template-desc">按设备策略在运营窗口内浏览、发帖、回帖、点赞；发帖文案逐字回读一致才记发送。</span>
+                    <span class="automation-template-meta">打开一台设备 →</span>
+                </a>
+                <a class="automation-template muted-template" href="/" role="listitem">
+                    <span class="automation-template-app">X</span>
+                    <span class="automation-template-title">养号</span>
+                    <span class="automation-template-desc">只浏览、停留和滑动，不写任何内容。打开设备后选时长和排期。</span>
+                    <span class="automation-template-meta">打开一台设备 →</span>
+                </a>
+                <a class="automation-template muted-template" href="/" role="listitem">
+                    <span class="automation-template-app">X</span>
+                    <span class="automation-template-title">互动</span>
+                    <span class="automation-template-desc">在帖子详情页点赞、回帖；受每日上限、概率和目标置信度控制。</span>
+                    <span class="automation-template-meta">打开一台设备 →</span>
+                </a>
+                <a class="automation-template muted-template" href="/" role="listitem">
+                    <span class="automation-template-app">X</span>
+                    <span class="automation-template-title">回帖</span>
+                    <span class="automation-template-desc">指定帖子或浏览时找一条，写一句回帖；回读一致才发送，不一致就取消。</span>
+                    <span class="automation-template-meta">打开一台设备 →</span>
+                </a>
+                <a class="automation-template muted-template" href="/" role="listitem">
+                    <span class="automation-template-app">X</span>
+                    <span class="automation-template-title">立即运行一场</span>
+                    <span class="automation-template-desc">不等到下一个策略窗口，按当前配置马上跑一场。</span>
+                    <span class="automation-template-meta">打开一台设备 →</span>
+                </a>
+                <button type="button" class="automation-template" data-template="x-queue" role="listitem" aria-pressed="false">
+                    <span class="automation-template-app">X</span>
+                    <span class="automation-template-title">发帖队列</span>
+                    <span class="automation-template-desc">纯文案排队。按你选的节奏检查，一次只发队列里的一条；发帖前逐字回读一致才算发出去。</span>
+                    <span class="automation-template-meta">文案 · 排期 · 发布</span>
+                </button>
                 <button type="button" class="automation-template" data-template="pipeline" role="listitem" aria-pressed="false">
                     <span class="automation-template-app">TikTok</span>
-                    <span class="automation-template-title">Post pipeline</span>
-                    <span class="automation-template-desc">Queue video + title/caption. Auto-check on a cadence you choose (production slots or fast test intervals) and publish the next ready item straight to TikTok.</span>
-                    <span class="automation-template-meta">Video · caption · publish</span>
+                    <span class="automation-template-title">发帖队列</span>
+                    <span class="automation-template-desc">视频加标题排队。按你选的节奏检查（正式档或测试间隔），把下一条准备好的直接发到 TikTok。</span>
+                    <span class="automation-template-meta">视频 · 文案 · 发布</span>
                 </button>
                 <a class="automation-template muted-template" href="/" role="listitem">
                     <span class="automation-template-app">TikTok</span>
-                    <span class="automation-template-title">Warmup</span>
-                    <span class="automation-template-desc">For You browse session — open a device to configure duration, personality, and engagement.</span>
-                    <span class="automation-template-meta">Open a device →</span>
+                    <span class="automation-template-title">养号</span>
+                    <span class="automation-template-desc">在推荐页浏览。打开一台设备，再设时长、风格和互动。</span>
+                    <span class="automation-template-meta">打开一台设备 →</span>
                 </a>
                 <a class="automation-template muted-template" href="/" role="listitem">
                     <span class="automation-template-app">TikTok</span>
-                    <span class="automation-template-title">Engagement</span>
-                    <span class="automation-template-desc">Following-feed session on people you already follow. Run from a device page.</span>
-                    <span class="automation-template-meta">Open a device →</span>
+                    <span class="automation-template-title">互动</span>
+                    <span class="automation-template-desc">在已关注的人的信息流里互动。从设备页启动。</span>
+                    <span class="automation-template-meta">打开一台设备 →</span>
                 </a>
                 <a class="automation-template muted-template" href="/" role="listitem">
                     <span class="automation-template-app">TikTok</span>
-                    <span class="automation-template-title">Create a post</span>
-                    <span class="automation-template-desc">One-shot publish with media attached now. Use the pipeline when you want a queue drained on a clock.</span>
-                    <span class="automation-template-meta">Open a device →</span>
+                    <span class="automation-template-title">发一条</span>
+                    <span class="automation-template-desc">现在带上素材发一条。想按钟点把队列发完，用发帖队列。</span>
+                    <span class="automation-template-meta">打开一台设备 →</span>
+                </a>
+                <a class="automation-template muted-template" href="/" role="listitem">
+                    <span class="automation-template-app">Instagram</span>
+                    <span class="automation-template-title">养号</span>
+                    <span class="automation-template-desc">在推荐页浏览、停留和点赞。打开一台设备，再设时长和互动。</span>
+                    <span class="automation-template-meta">打开一台设备 →</span>
+                </a>
+                <a class="automation-template muted-template" href="/" role="listitem">
+                    <span class="automation-template-app">LinkedIn</span>
+                    <span class="automation-template-title">连接</span>
+                    <span class="automation-template-desc">按名单发送连接请求，支持普通与冷连接备注。从设备页启动。</span>
+                    <span class="automation-template-meta">打开一台设备 →</span>
                 </a>
             </div>
         </section>
@@ -79,50 +127,95 @@
         <section id="pipeline-workspace" class="panel automation-workspace" hidden>
             <div class="section-heading">
                 <div>
-                    <span class="eyebrow">TikTok · Post pipeline</span>
-                    <h2>Queue &amp; schedule</h2>
+                    <span class="eyebrow">TikTok · 发帖队列</span>
+                    <h2>队列和排期</h2>
                 </div>
             </div>
-            <p class="workflows-lead">Add ready forms (video + title). Auto drains <strong>one ready item</strong> per tick — empty queues skip TikTok entirely. Name phones <code>#1</code>, <code>#2</code>… for fleet stagger.</p>
+            <p class="workflows-lead">加上准备好的条目（视频加标题）。每次只发 <strong>一条准备好的</strong>。队列空了就完全不打开 TikTok。手机命名成 <code>#1</code>、<code>#2</code>，多台会错开。</p>
 
             <div class="field automation-device-field">
-                <label for="pipeline-device">Device</label>
+                <label for="pipeline-device">设备</label>
                 <select id="pipeline-device" required>
-                    <option value="">Select an iPhone…</option>
+                    <option value="">选一台 iPhone…</option>
                 </select>
             </div>
-            <label class="checkbox-option"><input id="pipeline-fleet" type="checkbox"> All connected devices · stagger +5 min by farm # (#1 on time, #2 +5 m, #3 +10 m…)</label>
+            <label class="checkbox-option"><input id="pipeline-fleet" type="checkbox"> 全部已连接的设备 · 按编号每台错开 5 分钟（#1 准点，#2 +5 分钟，#3 +10 分钟…）</label>
             <p id="pipeline-fleet-hint" class="run-meta" hidden></p>
 
             <form id="pipeline-form" class="pipeline-add">
-                <label for="pipeline-video">Video</label>
+                <label for="pipeline-video">视频</label>
                 <input id="pipeline-video" type="file" accept="video/*" required>
-                <label for="pipeline-caption">Title / caption</label>
-                <textarea id="pipeline-caption" maxlength="2200" placeholder="Caption that goes on the TikTok…" required></textarea>
+                <label for="pipeline-caption">标题 / 文案</label>
+                <textarea id="pipeline-caption" maxlength="2200" placeholder="写到 TikTok 上的文案…" required></textarea>
                 <div class="form-actions">
                     <span id="pipeline-add-result" class="run-meta" aria-live="polite"></span>
                     <span class="spacer"></span>
-                    <button id="pipeline-submit" class="button primary" type="submit">Add to queue</button>
+                    <button id="pipeline-submit" class="button primary" type="submit">加入队列</button>
                 </div>
             </form>
 
             <div class="pipeline-controls">
-                <label class="checkbox-option"><input id="pipeline-auto" type="checkbox"> Auto-check enabled</label>
-                <label class="pipeline-frequency-field" for="pipeline-frequency">Frequency
+                <label class="checkbox-option"><input id="pipeline-auto" type="checkbox"> 开启自动检查</label>
+                <label class="pipeline-frequency-field" for="pipeline-frequency">频率
                     <select id="pipeline-frequency">
-                        <option value="production">4× daily · 12 / 3 / 6 / 9 PM ET</option>
-                        <option value="60">Every hour</option>
-                        <option value="15">Every 15 minutes</option>
-                        <option value="5">Every 5 minutes (test)</option>
-                        <option value="1">Every minute (test)</option>
+                        <option value="production">每天 4 次 · 美东 12 / 3 / 6 / 9 点</option>
+                        <option value="60">每小时</option>
+                        <option value="15">每 15 分钟</option>
+                        <option value="5">每 5 分钟（测试）</option>
+                        <option value="1">每分钟（测试）</option>
                     </select>
                 </label>
-                <button id="pipeline-check-now" class="button secondary" type="button">Check now</button>
-                <button id="pipeline-refresh" class="icon-button" type="button">Refresh</button>
+                <button id="pipeline-check-now" class="button secondary" type="button">现在检查</button>
+                <button id="pipeline-refresh" class="icon-button" type="button">刷新</button>
             </div>
             <p id="pipeline-status" class="run-meta" aria-live="polite"></p>
-            <h3 class="pipeline-queue-heading">Queue</h3>
-            <div id="pipeline-list" class="task-list pipeline-list loading-card"><span class="spinner" aria-hidden="true"></span>Select a device…</div>
+            <h3 class="pipeline-queue-heading">队列</h3>
+            <div id="pipeline-list" class="task-list pipeline-list loading-card"><span class="spinner" aria-hidden="true"></span>先选一台设备…</div>
+        </section>
+
+        <section id="x-queue-workspace" class="panel automation-workspace" hidden>
+            <div class="section-heading">
+                <div>
+                    <span class="eyebrow">X · 发帖队列</span>
+                    <h2>队列和排期</h2>
+                </div>
+            </div>
+            <p class="workflows-lead">把要发的原文加进队列。每次检查只发 <strong>一条</strong>；队列空了就完全不打开 X。发帖受当前策略的字数上限和每日发帖上限约束，只有 X 运营已启用时才会发。</p>
+
+            <div class="field automation-device-field">
+                <label for="x-queue-device">设备</label>
+                <select id="x-queue-device" required>
+                    <option value="">选一台 iPhone…</option>
+                </select>
+            </div>
+
+            <form id="x-queue-form" class="pipeline-add">
+                <label for="x-queue-text">文案</label>
+                <textarea id="x-queue-text" placeholder="写到 X 上的原文…" required></textarea>
+                <div class="form-actions">
+                    <span id="x-queue-add-result" class="run-meta" aria-live="polite"></span>
+                    <span class="spacer"></span>
+                    <button id="x-queue-submit" class="button primary" type="submit">加入队列</button>
+                </div>
+            </form>
+
+            <div class="pipeline-controls">
+                <label class="checkbox-option"><input id="x-queue-auto" type="checkbox"> 开启自动检查</label>
+                <label class="pipeline-frequency-field" for="x-queue-frequency">频率
+                    <select id="x-queue-frequency">
+                        <option value="production">每天 4 次 · 9 / 13 / 17 / 21 点</option>
+                        <option value="60">每小时</option>
+                        <option value="15">每 15 分钟</option>
+                        <option value="5">每 5 分钟（测试）</option>
+                        <option value="1">每分钟（测试）</option>
+                    </select>
+                </label>
+                <button id="x-queue-check-now" class="button secondary" type="button">现在检查</button>
+                <button id="x-queue-refresh" class="icon-button" type="button">刷新</button>
+            </div>
+            <p id="x-queue-status" class="run-meta" aria-live="polite"></p>
+            <h3 class="pipeline-queue-heading">队列</h3>
+            <div id="x-queue-list" class="task-list pipeline-list loading-card"><span class="spinner" aria-hidden="true"></span>先选一台设备…</div>
         </section>
     </main>
     <script type="module" src="/assets/automations.js"></script>

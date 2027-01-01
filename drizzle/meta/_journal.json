@@ -22,6 +22,69 @@
       "when": 1789251238226,
       "tag": "0002_peaceful_barracuda",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793854806845,
+      "tag": "0003_x_automation",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793860800000,
+      "tag": "0004_x_actions",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793947200000,
+      "tag": "0005_x_strategy",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794000000000,
+      "tag": "0006_x_real_device",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794032400000,
+      "tag": "0007_x_worker_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794118800000,
+      "tag": "0008_x_binding_version",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794200000000,
+      "tag": "0009_burly_tarantula",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798466205206,
+      "tag": "0010_x_page_action",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798550857478,
+      "tag": "0011_x_page_action_post",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AppiumAUT>
+  <XCUIElementTypeApplication type="XCUIElementTypeApplication" name="X" label="X">
+    <XCUIElementTypeWindow>
+      <XCUIElementTypeAlert name="Alert" label="Something went wrong">
+        <XCUIElementTypeButton name="OK" label="OK" />
+      </XCUIElementTypeAlert>
+    </XCUIElementTypeWindow>
+  </XCUIElementTypeApplication>
+</AppiumAUT>

@@ -38,7 +38,7 @@ test('PATCH toggles disabled, scheduling is blocked, and the fragment lists it s
     assert.equal(blocked.statusCode, 409);
 
     const fragment = await inject(app, { method: 'GET', url: '/api/fragments/devices' });
-    assert.match(fragment.body, /Disconnected devices \(1\)/);
+    assert.match(fragment.body, /已断开的设备（1）/);
     assert.match(fragment.body, /data-toggle-device="udid-a" data-disabled="false"/);
 
     const reenabled = await inject(app, { method: 'PATCH', url: '/api/devices/udid-a', payload: { disabled: false } });

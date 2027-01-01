@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AppiumAUT>
+  <XCUIElementTypeApplication type="XCUIElementTypeApplication" name="X" label="X">
+    <XCUIElementTypeWindow>
+      <XCUIElementTypeOther name="THFHomeTimelineItems" label="Home timeline">
+        <XCUIElementTypeCell name="tweet-1" label="A post" />
+      </XCUIElementTypeOther>
+      <XCUIElementTypeButton name="FabComposeButton" label="Compose" />
+    </XCUIElementTypeWindow>
+  </XCUIElementTypeApplication>
+</AppiumAUT>

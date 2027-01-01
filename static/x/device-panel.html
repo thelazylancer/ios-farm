@@ -1,0 +1,441 @@
+<dialog id="x-settings-dialog" class="x-dialog" aria-labelledby="x-panel-title">
+<section id="x-panel" class="x-panel" aria-labelledby="x-panel-title">
+    <header class="x-panel-head">
+        <div class="x-panel-title">
+            <span class="eyebrow">X · 真机运营</span>
+            <h2 id="x-panel-title">运营面板</h2>
+            <p>一台手机只绑一个 X 账号。写操作必须先在真机校验通过，未校验的入口不会点。</p>
+        </div>
+        <div class="x-panel-head-actions">
+            <span class="x-conn" data-x-conn role="status" aria-live="polite">正在读取…</span>
+            <button class="button secondary" type="button" data-x-refresh>刷新</button>
+            <button class="button secondary" type="button" data-x-close>关闭</button>
+        </div>
+    </header>
+    <div id="x-panel-live" class="x-panel-live">
+        <div class="loading-card"><span class="spinner" aria-hidden="true"></span>正在读取 X 配置…</div>
+    </div>
+</section>
+</dialog>
+<script>
+(function () {
+    var PREFIX = '/plugins/local.x';
+    var shell = document.currentScript ? document.currentScript.closest('#x-panel') : null;
+    if (!shell) shell = document.getElementById('x-panel');
+    if (!shell) return;
+
+    function pageUdid() {
+        var holder = document.querySelector('.device-shell[data-device-udid]');
+        if (holder) {
+            var value = holder.getAttribute('data-device-udid');
+            if (value) return value;
+        }
+        var parts = location.pathname.split('/').filter(Boolean);
+        if (parts[0] === 'devices' && parts[1]) {
+            try { return decodeURIComponent(parts[1]); } catch (error) { return parts[1]; }
+        }
+        return '';
+    }
+
+    var udid = shell.getAttribute('data-device-udid') || pageUdid();
+    if (!udid) {
+        var empty = document.getElementById('x-panel-live');
+        if (empty) empty.innerHTML = '<p class="x-notice x-notice-error" role="alert">读不到设备编号，请从设备页进入。</p>';
+        return;
+    }
+    var base = PREFIX + '/devices/' + encodeURIComponent(udid);
+    shell.setAttribute('data-device-udid', udid);
+    shell.setAttribute('data-x-base', base);
+
+    function live() { return document.getElementById('x-panel-live'); }
+
+    function connection(message, state) {
+        var node = shell.querySelector('[data-x-conn]');
+        if (!node) return;
+        node.textContent = message;
+        node.setAttribute('data-state', state || '');
+    }
+
+    function transportError(message) {
+        var host = live();
+        if (!host) return;
+        var previous = host.querySelector('[data-x-transport-error]');
+        if (previous) previous.remove();
+        host.insertAdjacentHTML('afterbegin',
+            '<p class="x-notice x-notice-error" role="alert" data-x-transport-error>' + escapeText(message) + '</p>');
+    }
+
+    function escapeText(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (character) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character];
+        });
+    }
+
+    function syncChips() {
+        var forms = document.querySelectorAll('#x-panel-live form[data-x-form="save"]');
+        for (var index = 0; index < forms.length; index += 1) updateChips(forms[index]);
+    }
+
+    function replace(html) {
+        var node = live();
+        if (node) node.outerHTML = html;
+        else shell.insertAdjacentHTML('beforeend', html);
+        syncChips();
+        loadModels();
+    }
+
+    function readResponse(response) {
+        return response.text().then(function (body) {
+            if (!body) throw new Error('服务器返回了空内容');
+            replace(body);
+            connection(response.ok ? '已同步' : '有错误，请查看提示', response.ok ? 'ok' : 'error');
+        });
+    }
+
+    function load() {
+        connection('正在读取…');
+        return fetch(base + '/panel', {
+            headers: { accept: 'text/html' },
+            credentials: 'same-origin',
+            cache: 'no-store'
+        }).then(readResponse).catch(function (error) {
+            connection('读取失败', 'error');
+            transportError('读不到 X 面板：' + (error && error.message ? error.message : String(error)));
+        });
+    }
+
+    function presetValues(form) {
+        var node = form.querySelector('[data-x-presets]');
+        if (!node) return null;
+        try { return JSON.parse(node.textContent || '{}'); } catch (error) { return null; }
+    }
+
+    function fieldNumber(form, name, presets) {
+        var field = form.elements[name];
+        if (!field) return NaN;
+        var raw = String(field.value).trim();
+        if (raw !== '') return Number(raw);
+        var preset = form.elements.preset ? form.elements.preset.value : 'daytime';
+        var values = presets && presets[preset];
+        return values && typeof values[name] === 'number' ? values[name] : NaN;
+    }
+
+    function percent(value) {
+        if (!Number.isFinite(value)) return '—';
+        return Math.round(value * 100) + '%';
+    }
+
+    function updateChips(form) {
+        if (!form || !form.querySelector('[data-x-chip]')) return;
+        var presets = presetValues(form);
+        var value = function (name) { return fieldNumber(form, name, presets); };
+        var chip = function (name, content) {
+            var node = form.querySelector('[data-x-chip="' + name + '"]');
+            if (node) node.textContent = content;
+        };
+        var both = function (a, b) { return value(a) + '–' + value(b); };
+        chip('window', '窗口 ' + value('windowStart') + ':00–' + value('windowEnd') + ':00 · 每天 ' + value('perDay') + ' 场 · ' + both('durationMin', 'durationMax') + ' 分钟');
+        chip('browse', '滑动 ' + both('flickMin', 'flickMax') + ' 秒 · 每轮 ' + both('boutMin', 'boutMax') + ' 下 · 休息 ' + both('restMin', 'restMax') + ' 秒 · 停留 ' + both('dwellMin', 'dwellMax') + ' 秒');
+        chip('post', '每天 ' + value('postCap') + ' 条 · 概率 ' + percent(value('postProbability')) + ' · 最多 ' + value('postMaxChars') + ' 字');
+        chip('reply', '每天 ' + value('replyCap') + ' 条 · 触发 ' + percent(value('replyUntil')) + ' · 最多 ' + value('replyMaxChars') + ' 字 · 置信度 ' + percent(value('replyMinConfidence')));
+        chip('like', '每天 ' + value('likeCap') + ' 个 · 触发 ' + percent(value('likeUntil')));
+    }
+
+    function applyPreset(form) {
+        var presets = presetValues(form);
+        var select = form.elements.preset;
+        if (!presets || !select) return;
+        var values = presets[select.value];
+        if (!values) return;
+        Object.keys(values).forEach(function (name) {
+            if (name === 'preset') return;
+            var field = form.elements[name];
+            if (field && field.type !== 'select-one') field.value = values[name];
+        });
+        updateChips(form);
+    }
+
+    function numberField(form, name) {
+        return form.elements[name] ? Number(String(form.elements[name].value).trim()) : NaN;
+    }
+    function validateStrategy(form) {
+        var error = '';
+        var check = function (name, label, min, max, integer) {
+            if (error) return;
+            var value = numberField(form, name);
+            if (!Number.isFinite(value) || value < min || value > max || (integer && !Number.isInteger(value))) {
+                error = label + '要在 ' + min + '–' + max + ' 之间';
+            }
+        };
+        check('windowStart', '窗口开始小时', 0, 23, true);
+        check('windowEnd', '窗口结束小时', 1, 24, true);
+        check('perDay', '每日场次', 1, 4, true);
+        check('durationMin', '会话最短时长', 10, 90, true);
+        check('durationMax', '会话最长时长', 10, 90, true);
+        check('flickMin', '最短滑动（秒）', 0.3, 120);
+        check('flickMax', '最长滑动（秒）', 0.3, 120);
+        check('boutMin', '每轮最少浏览', 1, 200, true);
+        check('boutMax', '每轮最多浏览', 1, 200, true);
+        check('restMin', '最短休息（秒）', 0, 720);
+        check('restMax', '最长休息（秒）', 0, 720);
+        check('dwellMin', '最短停留（秒）', 0.5, 120);
+        check('dwellMax', '最长停留（秒）', 0.5, 120);
+        check('postCap', '发帖上限', 0, 10, true);
+        check('postProbability', '发帖概率', 0, 1);
+        check('postMaxChars', '发帖最大字数', 1, 25000, true);
+        check('replyCap', '回帖上限', 0, 50, true);
+        check('replyUntil', '回帖触发区间', 0, 1);
+        check('replyMaxChars', '回帖最大字数', 1, 25000, true);
+        check('replyMinConfidence', '最小目标置信度', 0, 1);
+        check('likeCap', '点赞上限', 0, 100, true);
+        check('likeUntil', '点赞触发区间', 0, 1);
+        if (error) return error;
+        if (numberField(form, 'windowEnd') <= numberField(form, 'windowStart')) return '结束时间要晚于开始时间';
+        if (numberField(form, 'durationMax') < numberField(form, 'durationMin')) return '会话最长时长不能小于最短时长';
+        if (numberField(form, 'flickMax') < numberField(form, 'flickMin')) return '滑动最长不能小于最短';
+        if (numberField(form, 'boutMax') < numberField(form, 'boutMin')) return '每轮最多不能少于最少';
+        if (numberField(form, 'restMax') < numberField(form, 'restMin')) return '休息最长不能小于最短';
+        if (numberField(form, 'dwellMax') < numberField(form, 'dwellMin')) return '停留最长不能小于最短';
+        return '';
+    }
+
+    function formError(form, message) {
+        var node = form.querySelector('[data-x-form-error]');
+        if (node) {
+            node.textContent = message;
+            node.setAttribute('role', message ? 'alert' : 'status');
+        }
+        if (message && form.elements.expectedHandle && !String(form.elements.expectedHandle.value).trim()) {
+            form.elements.expectedHandle.focus();
+        }
+    }
+
+    function submitForm(form, overrideAction, overrideButton) {
+        var kind = form.getAttribute('data-x-form');
+        if (kind === 'save' && !overrideAction) {
+            if (form.elements.expectedHandle && !String(form.elements.expectedHandle.value).trim()) {
+                formError(form, '账号名不能为空');
+                return;
+            }
+            var invalid = validateStrategy(form);
+            if (invalid) {
+                formError(form, invalid);
+                return;
+            }
+            formError(form, '');
+        }
+        var action = overrideAction || form.getAttribute('action') || (base + '/save');
+        var button = overrideButton || form.querySelector('button[type="submit"]');
+        var label = button ? button.textContent : '';
+        if (button) { button.disabled = true; button.textContent = '处理中…'; }
+        connection('正在提交…');
+        var body = new URLSearchParams();
+        new FormData(form).forEach(function (value, key) {
+            if (typeof value === 'string') body.append(key, value);
+        });
+        fetch(action, {
+            method: 'POST',
+            headers: { 'content-type': 'application/x-www-form-urlencoded;charset=UTF-8', accept: 'text/html' },
+            body: body.toString(),
+            credentials: 'same-origin'
+        }).then(readResponse).catch(function (error) {
+            if (button) { button.disabled = false; button.textContent = label; }
+            connection('提交失败', 'error');
+            transportError('提交失败：' + (error && error.message ? error.message : String(error)));
+        });
+    }
+
+    function loadModels() {
+        var form = document.querySelector('#x-panel-live form[data-x-form="model"]');
+        if (!form) return;
+        var hint = form.querySelector('[data-x-model-hint]');
+        var list = form.querySelector('datalist');
+        var baseUrl = String(form.elements.baseUrl.value || '').trim();
+        if (!baseUrl) {
+            if (hint) hint.textContent = '保存地址后可以读取模型列表。';
+            return;
+        }
+        if (hint) hint.textContent = '正在读取模型…';
+        var url = base + '/models?provider=' + encodeURIComponent(form.elements.provider.value)
+            + '&baseUrl=' + encodeURIComponent(baseUrl);
+        fetch(url, { headers: { accept: 'application/json' }, credentials: 'same-origin' })
+            .then(function (response) {
+                return response.json().then(function (body) {
+                    if (!response.ok) throw new Error(body && body.error ? body.error : String(response.status));
+                    return body;
+                });
+            })
+            .then(function (body) {
+                var models = Array.isArray(body.models) ? body.models : [];
+                if (list) {
+                    list.innerHTML = '';
+                    models.forEach(function (id) {
+                        var option = document.createElement('option');
+                        option.value = id;
+                        list.appendChild(option);
+                    });
+                }
+                if (hint) {
+                    hint.textContent = models.length
+                        ? '接口返回 ' + models.length + ' 个模型；也可直接填。'
+                        : '列表是空的，直接填模型名。';
+                }
+            })
+            .catch(function (error) {
+                if (list) list.innerHTML = '';
+                if (hint) hint.textContent = '读不到模型列表（' + (error && error.message ? error.message : String(error)) + '），可直接填模型名。';
+            });
+    }
+
+    function scheduleStatus(form, message, state) {
+        var node = form.querySelector('[data-x-schedule-status]');
+        if (!node) return;
+        node.textContent = message;
+        node.setAttribute('data-state', state || '');
+    }
+
+    function parseLocalClock(value) {
+        var date = new Date(value);
+        if (Number.isNaN(date.getTime())) throw new Error('时间不合法');
+        return String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
+    }
+
+    function scheduleTiming(form) {
+        var kind = String(form.elements.timingKind.value || 'now');
+        var raw = String(form.elements.time.value || '').trim();
+        if (kind === 'now') return { kind: 'now' };
+        if (!raw) throw new Error(kind === 'once' ? '选一个执行时间' : '选一个本地时间');
+        if (kind === 'once') return { kind: 'once', runAt: new Date(raw).toISOString() };
+        var clock = parseLocalClock(raw);
+        if (kind === 'daily') return { kind: 'daily', localTime: clock, timezone: 'Asia/Shanghai' };
+        var weekdays = String(form.elements.weekdays.value || '')
+            .split(',').map(function (value) { return Number(value.trim()); })
+            .filter(function (value, index, all) {
+                return Number.isInteger(value) && value >= 0 && value <= 6 && all.indexOf(value) === index;
+            });
+        if (!weekdays.length) throw new Error('星期填 0–6，用逗号分隔');
+        return { kind: 'weekly', localTime: clock, timezone: 'Asia/Shanghai', weekdays: weekdays };
+    }
+
+    function sendSchedule(form, revision) {
+        var button = form.querySelector('button[type="submit"]');
+        var label = button ? button.textContent : '';
+        var timing;
+        try {
+            timing = scheduleTiming(form);
+        } catch (error) {
+            scheduleStatus(form, error.message, 'error');
+            return;
+        }
+        var payload = { configRevision: revision };
+        var textField = form.elements.text;
+        var text = textField ? String(textField.value || '') : '';
+        if (text.trim()) payload.text = text;
+        if (timing.kind === 'daily' || timing.kind === 'weekly') {
+            if (form.elements.recurringConfirm && !form.elements.recurringConfirm.checked) {
+                scheduleStatus(form, '定期发帖要先勾选确认。', 'error');
+                return;
+            }
+            payload.recurringPublishConfirmed = true;
+        }
+        if (button) { button.disabled = true; button.textContent = '正在排期…'; }
+        scheduleStatus(form, '正在排期…');
+        fetch('/api/schedules', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', accept: 'application/json' },
+            body: JSON.stringify({
+                deviceUdid: udid,
+                task: { pluginId: 'local.x', taskType: 'x-post', taskVersion: 1, payload: payload },
+                timing: timing,
+            }),
+            credentials: 'same-origin'
+        }).then(function (response) {
+            return response.json().catch(function () { return {}; }).then(function (body) {
+                if (!response.ok) throw new Error(body && body.error ? body.error : String(response.status));
+                return body;
+            });
+        }).then(function () {
+            scheduleStatus(form, '已排期。到时按当前配置执行。', 'ok');
+        }).catch(function (error) {
+            scheduleStatus(form, '排期失败：' + (error && error.message ? error.message : String(error)), 'error');
+        }).finally(function () {
+            if (button) { button.disabled = false; button.textContent = label; }
+        });
+    }
+
+    function submitSchedule(form) {
+        var revision = Number(form.getAttribute('data-x-revision') || '');
+        if (Number.isInteger(revision) && revision > 0) {
+            sendSchedule(form, revision);
+            return;
+        }
+        scheduleStatus(form, '正在读取配置…');
+        fetch(base + '/state', {
+            headers: { accept: 'application/json' },
+            credentials: 'same-origin',
+            cache: 'no-store'
+        }).then(function (response) {
+            return response.json().catch(function () { return {}; }).then(function (body) {
+                if (!response.ok) throw new Error(body && body.error ? body.error : String(response.status));
+                return body;
+            });
+        }).then(function (state) {
+            var current = Number(state.configRevision);
+            if (!state.saved || !Number.isInteger(current) || current < 1) {
+                throw new Error('配置还没保存，先在“运营设置”里保存账号与策略。');
+            }
+            var verification = state.verification || {};
+            if (!(verification.composer && verification.composer.verifiedAt)) {
+                throw new Error('发帖器还没有在真机校验，先运行“校验登录账号”。');
+            }
+            sendSchedule(form, current);
+        }).catch(function (error) {
+            scheduleStatus(form, '排期失败：' + (error && error.message ? error.message : String(error)), 'error');
+        });
+    }
+
+    shell.addEventListener('click', function (event) {
+        var refresh = event.target.closest('[data-x-refresh]');
+        if (refresh) {
+            event.preventDefault();
+            load();
+        }
+    });
+
+    if (!window.__xPanelBound) {
+        window.__xPanelBound = true;
+        document.addEventListener('submit', function (event) {
+            var form = event.target;
+            if (!form || !form.matches) return;
+            if (form.matches('#x-panel form[data-x-schedule]')) {
+                event.preventDefault();
+                submitSchedule(form);
+                return;
+            }
+            if (!form.matches('form[data-x-form]')) return;
+            if (!form.closest('#x-panel')) return;
+            event.preventDefault();
+            var submitter = event.submitter;
+            var operation = submitter && submitter.hasAttribute('data-x-op');
+            submitForm(form, operation ? submitter.formAction : '', operation ? submitter : null);
+        });
+        document.addEventListener('change', function (event) {
+            var field = event.target;
+            if (!field || !field.matches) return;
+            if (field.matches('#x-panel form[data-x-form="model"] input[name="baseUrl"]')) {
+                loadModels();
+                return;
+            }
+            if (!field.matches('#x-panel form[data-x-form="save"] select[name="preset"]')) return;
+            applyPreset(field.form);
+        });
+        document.addEventListener('input', function (event) {
+            var field = event.target;
+            if (!field || !field.form || !field.form.matches('#x-panel form[data-x-form="save"]')) return;
+            updateChips(field.form);
+        });
+    }
+
+    load();
+})();
+</script>

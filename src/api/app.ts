@@ -40,6 +40,7 @@ export interface CreateAppOptions {
 
 export interface DashboardTheme {
     rootDirectory: string;
+    renderIndex?(template: string): string;
     renderDevice?(template: string, device: RegisteredDevice): string;
 }
 
@@ -76,9 +77,9 @@ function csrfBlocked(reply: FastifyReply): FastifyReply {
 
 /** Farm-facing label stored in devices.json — independent of the iOS device name. */
 function normalizeDeviceName(value: unknown): string {
-    if (typeof value !== 'string') throw httpError(400, 'Device name must be a string');
+    if (typeof value !== 'string') throw httpError(400, '设备名必须是字符串');
     const name = value.replace(/\s+/g, ' ').trim().slice(0, 100);
-    if (!name) throw httpError(400, 'Device name cannot be empty');
+    if (!name) throw httpError(400, '设备名不能为空');
     return name;
 }
 
@@ -110,19 +111,19 @@ function automationTimerHtml(execution: {
         if (plannedMs != null) {
             const remainingMs = Math.max(0, plannedMs - elapsedMs);
             const overtime = elapsedMs > plannedMs;
-            return `<div class="run-timer" aria-live="polite"><span class="timer-label">Session timer</span><span class="timer-values">${escapeHtml(formatClock(elapsedMs))} elapsed · ${overtime ? 'past planned end' : `${escapeHtml(formatClock(remainingMs))} left`} · ${escapeHtml(String(durationMinutes))} min planned</span></div>`;
+            return `<div class="run-timer" aria-live="polite"><span class="timer-label">本次计时</span><span class="timer-values">${escapeHtml(formatClock(elapsedMs))} 已跑 · ${overtime ? '超过计划结束时间' : `还剩 ${escapeHtml(formatClock(remainingMs))}`} · 计划 ${escapeHtml(String(durationMinutes))} 分钟</span></div>`;
         }
-        return `<div class="run-timer" aria-live="polite"><span class="timer-label">Session timer</span><span class="timer-values">${escapeHtml(formatClock(elapsedMs))} elapsed</span></div>`;
+        return `<div class="run-timer" aria-live="polite"><span class="timer-label">本次计时</span><span class="timer-values">${escapeHtml(formatClock(elapsedMs))} 已跑</span></div>`;
     }
 
     if (execution.status === 'queued' && plannedMs != null) {
-        return `<div class="run-timer"><span class="timer-label">Session timer</span><span class="timer-values">Waiting to start · ${escapeHtml(String(durationMinutes))} min planned</span></div>`;
+        return `<div class="run-timer"><span class="timer-label">本次计时</span><span class="timer-values">等待开始 · 计划 ${escapeHtml(String(durationMinutes))} 分钟</span></div>`;
     }
 
     if (execution.startedAt && execution.finishedAt) {
         const elapsedMs = execution.finishedAt.getTime() - execution.startedAt.getTime();
-        const planned = plannedMs != null ? ` · ${escapeHtml(String(durationMinutes))} min planned` : '';
-        return `<div class="run-timer"><span class="timer-label">Session timer</span><span class="timer-values">Ran ${escapeHtml(formatClock(elapsedMs))}${planned}</span></div>`;
+        const planned = plannedMs != null ? ` · 计划 ${escapeHtml(String(durationMinutes))} 分钟` : '';
+        return `<div class="run-timer"><span class="timer-label">本次计时</span><span class="timer-values">跑了 ${escapeHtml(formatClock(elapsedMs))}${planned}</span></div>`;
     }
 
     return '';
@@ -130,10 +131,10 @@ function automationTimerHtml(execution: {
 
 // Shown at the foot of every dashboard page. Override the link with
 // PHONE_FARM_BRAND_URL; the text is fixed.
-const FOOTER_HTML = `Built by <a href="${escapeHtml(process.env.PHONE_FARM_BRAND_URL ?? '#')}" target="_blank" rel="noopener">kevbuilds apps</a> with love &#10084;&#65039;`;
+const FOOTER_HTML = `由 <a href="${escapeHtml(process.env.PHONE_FARM_BRAND_URL ?? '#')}" target="_blank" rel="noopener">kevbuilds apps</a> 制作 &#10084;&#65039;`;
 
 function page(title: string, body: string, logoutPath?: string, navLinks: readonly PluginNavLink[] = []): string {
-    const logout = logoutPath ? `<a href="${escapeHtml(logoutPath)}" style="float:right;margin-right:0">Log out</a>` : '';
+    const logout = logoutPath ? `<a href="${escapeHtml(logoutPath)}" style="float:right;margin-right:0">退出</a>` : '';
     const extra = navLinks.map((link) => `<a href="${escapeHtml(link.href)}">${escapeHtml(link.label)}</a>`).join('');
     return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(title)}</title><style>
@@ -198,14 +199,14 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
         app.addHook('onRequest', async (request, reply) => {
             if (options.authProvider?.isPublicPath(request.url.split('?')[0] ?? request.url)) return;
             const user = await options.authProvider?.authenticate(request, reply);
-            if (!user && !reply.sent) await reply.code(401).send({ error: 'Authentication required' });
+            if (!user && !reply.sent) await reply.code(401).send({ error: '需要登录' });
         });
     }
 
     const remote = new RegistryWdaRemoteControl();
     const logoutPath = options.authProvider?.logoutPath;
     const authNavHtml = logoutPath
-        ? `<a class="button secondary app-logout" href="${escapeHtml(logoutPath)}">Log out</a>` : '';
+        ? `<a class="button secondary app-logout" href="${escapeHtml(logoutPath)}">退出</a>` : '';
     const navLinks: PluginNavLink[] = options.plugins.list()
         .flatMap((plugin) => plugin.navLinks ?? [])
         .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
@@ -256,20 +257,24 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
         };
     }
 
+    const statusText = (status: string): string => ({
+        idle: '空闲', running: '运行中', queued: '排队中', succeeded: '成功', failed: '失败',
+        stopped: '已停止', active: '启用', paused: '已暂停', cancelled: '已取消', completed: '已完成',
+    }[status] ?? status);
     const renderActivity = async (deviceUdid: string, message?: string): Promise<string> => {
         const executions = await options.scheduler.listExecutions(50, deviceUdid);
         const running = executions.filter(({ status }) => status === 'running');
         const queued = executions.filter(({ status }) => status === 'queued');
         const execution = running[0] ?? queued[0] ?? executions[0];
         const queueSummary = [
-            running.length ? `${running.length} running` : null,
-            queued.length ? `${queued.length} queued` : null,
-        ].filter(Boolean).join(' · ') || 'idle';
+            running.length ? `${running.length} 个运行中` : null,
+            queued.length ? `${queued.length} 个排队` : null,
+        ].filter(Boolean).join(' · ') || '空闲';
         const clearQueue = (running.length + queued.length) > 0
-            ? `<form class="queue-clear-form" hx-post="/api/devices/${encodeURIComponent(deviceUdid)}/queue/clear" hx-target="#device-activity" hx-swap="outerHTML"><button class="button danger" type="submit">Clear queue</button></form>`
+            ? `<form class="queue-clear-form" hx-post="/api/devices/${encodeURIComponent(deviceUdid)}/queue/clear" hx-target="#device-activity" hx-swap="outerHTML"><button class="button danger" type="submit">清空队列</button></form>`
             : '';
         if (!execution) {
-            return `<section id="device-activity" class="run-panel"><div class="run-heading"><span class="status idle"><span class="dot"></span>idle</span><span class="run-meta">No automation has run on this device yet.</span></div>${message ? `<p class="run-error">${escapeHtml(message)}</p>` : ''}<pre>Waiting for output…</pre></section>`;
+            return `<section id="device-activity" class="run-panel"><div class="run-heading"><span class="status idle"><span class="dot"></span>空闲</span><span class="run-meta">这台设备还没有跑过自动化。</span></div>${message ? `<p class="run-error">${escapeHtml(message)}</p>` : ''}<pre>等待输出…</pre></section>`;
         }
         const detail = await options.scheduler.execution(execution.id);
         // A plugin (or task version) can be uninstalled while old executions
@@ -283,12 +288,12 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
         } catch { /* plugin unavailable */ }
         const summary = definition
             ? definition.summarize(execution.payload)
-            : `${execution.pluginId}/${execution.taskType}@${execution.taskVersion} (plugin not installed)`;
+            : `${execution.pluginId}/${execution.taskType}@${execution.taskVersion}（插件未安装）`;
         const canStop = execution.status === 'queued' || (execution.status === 'running' && (definition?.supportsStop(execution.payload) ?? true));
         const stop = canStop
-            ? `<form hx-post="/api/executions/${execution.id}/stop" hx-target="#device-activity" hx-swap="outerHTML"><button class="button secondary" type="submit">Stop current</button></form>` : '';
+            ? `<form hx-post="/api/executions/${execution.id}/stop" hx-target="#device-activity" hx-swap="outerHTML"><button class="button secondary" type="submit">停止当前</button></form>` : '';
         const timer = automationTimerHtml(execution);
-        return `<section id="device-activity" class="run-panel" hx-get="/api/devices/${encodeURIComponent(deviceUdid)}/fragments/activity" hx-trigger="every 1s" hx-swap="outerHTML"><div class="run-heading"><span class="status ${escapeHtml(execution.status)}"><span class="dot"></span>${escapeHtml(execution.status)}</span><span class="run-meta">${escapeHtml(summary)} · ${escapeHtml(execution.scheduledFor.toISOString())}</span></div>${timer}<div class="queue-bar"><span class="queue-summary"><span class="status ${queued.length || running.length ? 'queued' : 'idle'}"><span class="dot"></span></span>Queue: ${escapeHtml(queueSummary)}</span><div class="inline-actions">${clearQueue}${stop}</div></div>${message ? `<p class="run-error">${escapeHtml(message)}</p>` : ''}<pre>${detail?.logs.length ? detail.logs.map(escapeHtml).join('\n') : escapeHtml(execution.error ?? 'Waiting for worker output…')}</pre></section>`;
+        return `<section id="device-activity" class="run-panel" hx-get="/api/devices/${encodeURIComponent(deviceUdid)}/fragments/activity" hx-trigger="every 1s" hx-swap="outerHTML"><div class="run-heading"><span class="status ${escapeHtml(execution.status)}"><span class="dot"></span>${escapeHtml(statusText(execution.status))}</span><span class="run-meta">${escapeHtml(summary)} · ${escapeHtml(execution.scheduledFor.toISOString())}</span></div>${timer}<div class="queue-bar"><span class="queue-summary"><span class="status ${queued.length || running.length ? 'queued' : 'idle'}"><span class="dot"></span></span>队列：${escapeHtml(queueSummary)}</span><div class="inline-actions">${clearQueue}${stop}</div></div>${message ? `<p class="run-error">${escapeHtml(message)}</p>` : ''}<pre>${detail?.logs.length ? detail.logs.map(escapeHtml).join('\n') : escapeHtml(execution.error ?? '等待工人输出…')}</pre></section>`;
     };
 
     app.get('/health', async () => {
@@ -310,28 +315,28 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
     app.get('/api/devices', async () => registeredWithStatus());
     app.get('/api/devices/discovered', async () => discoverConnectedDevices());
     app.get('/api/device-registrations/candidates', async (_request, reply) => {
-        if (!options.registrations) return reply.code(503).send({ error: 'Device registration is not configured' });
+        if (!options.registrations) return reply.code(503).send({ error: '没有配置设备注册' });
         return { devices: await options.registrations.candidates() };
     });
     app.post<{ Body: { udid?: string } }>('/api/device-registrations', async (request, reply) => {
-        if (!options.registrations) return reply.code(503).send({ error: 'Device registration is not configured' });
-        if (!request.body.udid?.trim()) return reply.code(400).send({ error: 'Device UDID is required' });
+        if (!options.registrations) return reply.code(503).send({ error: '没有配置设备注册' });
+        if (!request.body.udid?.trim()) return reply.code(400).send({ error: '缺少设备 UDID' });
         return reply.code(201).send(await options.registrations.create(request.body.udid.trim()));
     });
     app.get<{ Params: { id: string } }>('/api/device-registrations/:id', async (request, reply) => {
-        if (!options.registrations) return reply.code(503).send({ error: 'Device registration is not configured' });
+        if (!options.registrations) return reply.code(503).send({ error: '没有配置设备注册' });
         return await options.registrations.get(request.params.id)
-            ?? reply.code(404).send({ error: 'Registration draft not found' });
+            ?? reply.code(404).send({ error: '找不到注册草稿' });
     });
     app.patch<{ Params: { id: string }; Body: RegistrationUpdate }>('/api/device-registrations/:id', async (request, reply) => {
-        if (!options.registrations) return reply.code(503).send({ error: 'Device registration is not configured' });
+        if (!options.registrations) return reply.code(503).send({ error: '没有配置设备注册' });
         return options.registrations.update(request.params.id, request.body);
     });
     app.post<{ Params: { id: string; action: RegistrationAction }; Body: { authorizeTeamRegistration?: boolean } }>(
         '/api/device-registrations/:id/actions/:action', async (request, reply) => {
-            if (!options.registrations) return reply.code(503).send({ error: 'Device registration is not configured' });
+            if (!options.registrations) return reply.code(503).send({ error: '没有配置设备注册' });
             if (!['refresh', 'prepare', 'verify', 'finalize'].includes(request.params.action)) {
-                return reply.code(404).send({ error: 'Unknown registration action' });
+                return reply.code(404).send({ error: '不认识的注册操作' });
             }
             return options.registrations.run(request.params.id, request.params.action, {
                 authorizeTeamRegistration: request.body?.authorizeTeamRegistration === true,
@@ -339,19 +344,19 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
         },
     );
     app.delete<{ Params: { id: string } }>('/api/device-registrations/:id', async (request, reply) => {
-        if (!options.registrations) return reply.code(503).send({ error: 'Device registration is not configured' });
+        if (!options.registrations) return reply.code(503).send({ error: '没有配置设备注册' });
         await options.registrations.cancel(request.params.id);
         return reply.code(204).send();
     });
     app.post<{ Body: { name?: string; udid?: string; wdaLocalPort?: number; mjpegLocalPort?: number; passcode?: string; coordinateProfile?: string; pluginData?: Record<string, JsonObject> } }>(
         '/api/devices', async (request, reply) => {
             const { name, udid, wdaLocalPort, mjpegLocalPort, passcode, coordinateProfile, pluginData } = request.body;
-            if (!udid) return reply.code(400).send({ error: 'A device UDID is required' });
+            if (!udid) return reply.code(400).send({ error: '缺少设备 UDID' });
             if (passcode !== undefined && !PASSCODE_PATTERN.test(passcode)) {
-                return reply.code(400).send({ error: 'Device passcode must contain at least four digits' });
+                return reply.code(400).send({ error: '设备密码至少四位数字' });
             }
             const created = await mutateRegisteredDevices((devices) => {
-                if (devices.some((device) => device.udid === udid)) throw httpError(409, 'A device with this UDID is already registered');
+                if (devices.some((device) => device.udid === udid)) throw httpError(409, '这个 UDID 已经注册过了');
                 // Explicit whitelist — never mass-assign arbitrary body keys into devices.json.
                 const device: RegisteredDevice = {
                     name: name ?? udid, udid, pluginData: pluginData ?? {},
@@ -370,14 +375,14 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
         '/api/devices/:udid', async (request, reply) => {
             const { passcode, coordinates, instagramCoordinates, linkedinCoordinates, name, wdaLocalPort, mjpegLocalPort, disabled, coordinateProfile, pluginData } = request.body ?? {};
             if (passcode !== undefined && passcode !== '' && !PASSCODE_PATTERN.test(passcode)) {
-                return reply.code(400).send({ error: 'Device passcode must contain at least four digits' });
+                return reply.code(400).send({ error: '设备密码至少四位数字' });
             }
             if (disabled === true && await options.scheduler.activeExecution(request.params.udid)) {
-                return reply.code(409).send({ error: 'Stop the running automation before disconnecting this device' });
+                return reply.code(409).send({ error: '先停掉正在跑的自动化，再断开这台设备' });
             }
             const updated = await mutateRegisteredDevices((devices) => {
                 const device = devices.find((entry) => entry.udid === request.params.udid);
-                if (!device) throw httpError(404, 'Device not found');
+                if (!device) throw httpError(404, '设备不存在');
                 if (name !== undefined) device.name = normalizeDeviceName(name);
                 if (wdaLocalPort !== undefined) device.wdaLocalPort = wdaLocalPort;
                 if (mjpegLocalPort !== undefined) device.mjpegLocalPort = mjpegLocalPort;
@@ -423,7 +428,7 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
     );
     app.get<{ Params: { udid: string }; Querystring: { app?: string; workflow?: string } }>('/api/devices/:udid/coordinates', async (request, reply) => {
         const device = (await loadRegisteredDevices()).find(({ udid }) => udid === request.params.udid);
-        if (!device) return reply.code(404).send({ error: 'Device not found' });
+        if (!device) return reply.code(404).send({ error: '设备不存在' });
         const app = parseSocialApp(request.query.app);
         let workflow: ReturnType<typeof parseLinkedInWorkflow> = 'all';
         if (app === 'linkedin') {
@@ -458,9 +463,9 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
     });
     app.delete<{ Params: { udid: string } }>('/api/devices/:udid', async (request, reply) => {
         const exists = (await loadRegisteredDevices()).some(({ udid }) => udid === request.params.udid);
-        if (!exists) return reply.code(404).send({ error: 'Device not found' });
+        if (!exists) return reply.code(404).send({ error: '设备不存在' });
         if (await options.scheduler.activeExecution(request.params.udid)) {
-            return reply.code(409).send({ error: 'Stop the running automation before removing this device' });
+            return reply.code(409).send({ error: '先停掉正在跑的自动化，再移除这台设备' });
         }
         for (const schedule of await options.scheduler.listSchedules(500, request.params.udid)) {
             if (!['cancelled', 'completed'].includes(schedule.status)) {
@@ -476,7 +481,7 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
     });
     app.post<{ Params: { udid: string } }>('/api/devices/:udid/checks', async (request, reply) => {
         const device = (await loadRegisteredDevices()).find(({ udid }) => udid === request.params.udid);
-        if (!device) return reply.code(404).send({ error: 'Device not found' });
+        if (!device) return reply.code(404).send({ error: '设备不存在' });
         const identity = (await discoverConnectedDevices()).find(({ udid }) => udid === device.udid) ?? device;
         const results = [];
         for (const plugin of options.plugins.list()) {
@@ -493,7 +498,7 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
     // that bypassed both were removed.
     app.get<{ Params: { udid: string } }>('/api/devices/:udid/remote/info', async (request, reply) => {
         const device = (await discoverConnectedDevices()).find(({ udid }) => udid === request.params.udid);
-        if (!device) return reply.code(404).send({ error: 'Device is not connected' });
+        if (!device) return reply.code(404).send({ error: '设备没有连上' });
         return { device, screen: await remote.getScreenInfo(device.udid) };
     });
     app.get<{ Params: { udid: string } }>('/api/devices/:udid/remote/screenshot', async (request, reply) => {
@@ -505,26 +510,34 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
         }
     });
     app.get<{ Params: { udid: string } }>('/api/devices/:udid/remote/stream', async (request, reply) => {
+        // WDA captures and broadcasts screenshots for every MJPEG client, and
+        // those captures contend with the automation's accessibility commands
+        // — on this device the pair is what makes a snapshot take minutes.
+        // While a task runs, answer 503 without touching WDA; the page's retry
+        // loop resumes the preview when the task finishes.
+        if (await options.scheduler.activeExecution(request.params.udid)) {
+            return reply.code(503).header('cache-control', 'no-store').send();
+        }
         // Close the upstream device stream the moment the browser goes away —
         // otherwise every HTMX fragment swap leaks a live MJPEG connection.
         const abort = new AbortController();
         request.raw.once('close', () => abort.abort());
         const upstream = await remote.getMjpegStream(request.params.udid, abort.signal);
-        if (!upstream.body) return reply.code(503).send({ error: 'Device stream is unavailable' });
+        if (!upstream.body) return reply.code(503).send({ error: '画面不可用' });
         return reply.header('cache-control', 'no-store, no-cache, must-revalidate')
             .type(upstream.headers.get('content-type') ?? 'multipart/x-mixed-replace; boundary=--BoundaryString')
             .send(Readable.from(upstream.body as AsyncIterable<Uint8Array>));
     });
     app.post<{ Params: { udid: string }; Body: RemoteAction }>('/api/devices/:udid/remote/action', async (request, reply) => {
         if (await options.scheduler.activeExecution(request.params.udid)) {
-            return reply.code(409).send({ error: 'Remote input is disabled while automation is running' });
+            return reply.code(409).send({ error: '自动化运行时不能遥控' });
         }
         await remote.performAction(request.params.udid, request.body);
         return { ok: true };
     });
     app.get<{ Params: { udid: string } }>('/api/devices/:udid/connection', async (request, reply) => {
         const registered = (await loadRegisteredDevices()).find(({ udid }) => udid === request.params.udid);
-        if (!registered) return reply.code(404).send({ error: 'Device is not registered' });
+        if (!registered) return reply.code(404).send({ error: '设备未注册' });
         // Prefer the real per-device state the wda-service supervisor tracks
         // (physical, wda, appium, retryCount, message).
         try {
@@ -543,17 +556,17 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
         const fallback: DeviceConnectionStatus = {
             udid: registered.udid, physical: connected ? 'connected' : 'disconnected',
             wda: wda ? 'ready' : connected ? 'connecting' : 'disconnected', appium: 'unavailable',
-            managed: false, message: wda ? 'WDA is ready' : connected ? 'Waiting for WDA' : 'Reconnect the USB cable',
+            managed: false, message: wda ? 'WDA 已就绪' : connected ? '正在等 WDA' : '重新接上 USB',
             retryCount: 0, updatedAt: new Date().toISOString(),
         };
         return fallback;
     });
     app.post<{ Params: { udid: string } }>('/api/devices/:udid/reconnect', async (request, reply) => {
         if (await options.scheduler.activeExecution(request.params.udid)) {
-            return reply.code(409).send({ error: 'Cannot reconnect while automation is running' });
+            return reply.code(409).send({ error: '自动化运行时不能重连' });
         }
         remote.forget(request.params.udid);
-        return reply.code(202).send({ ok: true, message: 'The shared WDA supervisor will reconnect automatically' });
+        return reply.code(202).send({ ok: true, message: 'WDA 会自动重连' });
     });
 
     app.get<{ Querystring: { deviceUdid?: string } }>('/api/schedules', async (request) => ({
@@ -564,11 +577,11 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
     }));
     app.get<{ Params: { id: string } }>('/api/executions/:id', async (request, reply) => {
         const execution = await options.scheduler.execution(request.params.id);
-        return execution ?? reply.code(404).send({ error: 'Execution not found' });
+        return execution ?? reply.code(404).send({ error: '执行记录不存在' });
     });
     app.post<{ Body: CreateTaskInput & { assetIds?: string[] } }>('/api/schedules', async (request, reply) => {
         const device = (await loadRegisteredDevices()).find(({ udid }) => udid === request.body.deviceUdid);
-        if (!device) return reply.code(404).send({ error: 'Device not found' });
+        if (!device) return reply.code(404).send({ error: '设备不存在' });
         if (device.disabled) return reply.code(409).send({ error: 'This device is disabled — activate it before scheduling automation' });
         const schedule = await options.scheduler.createTask(
             request.body, device.pluginData[request.body.task.pluginId] ?? {}, new Date(), request.body.assetIds ?? [],
@@ -580,9 +593,9 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
         Body: { timing?: ScheduleTiming; runWindowMinutes?: number; recurringPublishConfirmed?: boolean };
     }>('/api/schedules/:id', async (request, reply) => {
         const current = await options.scheduler.schedule(request.params.id);
-        if (!current) return reply.code(404).send({ error: 'Schedule not found' });
+        if (!current) return reply.code(404).send({ error: '排期不存在' });
         const device = (await loadRegisteredDevices()).find(({ udid }) => udid === current.deviceUdid);
-        if (!device) return reply.code(404).send({ error: 'Scheduled device is not registered' });
+        if (!device) return reply.code(404).send({ error: '排期里的设备没有注册' });
         const payload = request.body.recurringPublishConfirmed === undefined
             ? current.payload
             : { ...current.payload, recurringPublishConfirmed: request.body.recurringPublishConfirmed };
@@ -594,12 +607,12 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
                 taskVersion: current.taskVersion, payload,
             },
         }, device.pluginData[current.pluginId] ?? {});
-        return schedule ?? reply.code(409).send({ error: 'Completed or cancelled schedules cannot be edited' });
+        return schedule ?? reply.code(409).send({ error: '已完成或已取消的排期不能改' });
     });
     const changeStatus = async (id: string, status: 'active' | 'paused' | 'cancelled', reply: FastifyReply) => {
         try {
             const schedule = await options.scheduler.setScheduleStatus(id, status);
-            return schedule ?? reply.code(404).send({ error: 'Schedule not found' });
+            return schedule ?? reply.code(404).send({ error: '排期不存在' });
         } catch (error) {
             if (error instanceof ScheduleTransitionError) return reply.code(409).send({ error: errorMessage(error) });
             throw error;
@@ -614,7 +627,7 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
     }
     app.post<{ Params: { id: string } }>('/api/executions/:id/stop', async (request, reply) => {
         const result = await options.scheduler.requestStop(request.params.id);
-        if (result === 'not-found') return reply.code(404).send({ error: 'Execution not found' });
+        if (result === 'not-found') return reply.code(404).send({ error: '执行记录不存在' });
         if (request.headers['hx-request']) {
             const execution = await options.scheduler.execution(request.params.id);
             return reply.type('text/html').send(await renderActivity(execution?.deviceUdid ?? ''));
@@ -624,8 +637,8 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
     app.post<{ Params: { udid: string } }>('/api/devices/:udid/queue/clear', async (request, reply) => {
         const result = await options.scheduler.clearDeviceQueue(request.params.udid);
         const note = result.cancelled || result.stopping
-            ? `Cleared ${result.cancelled} queued · stopping ${result.stopping} running`
-            : 'Queue already empty';
+            ? `已取消 ${result.cancelled} 个排队 · 正在停止 ${result.stopping} 个运行中`
+            : '队列本来就是空的';
         if (request.headers['hx-request']) {
             return reply.type('text/html').send(await renderActivity(request.params.udid, note));
         }
@@ -633,7 +646,7 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
     });
     app.post<{ Params: { id: string } }>('/api/executions/:id/retry', async (request, reply) => {
         const execution = await options.scheduler.retryExecution(request.params.id);
-        return execution ?? reply.code(409).send({ error: 'Execution is not retryable' });
+        return execution ?? reply.code(409).send({ error: '这条执行不能重试' });
     });
 
     app.post('/api/assets', async (request, reply) => {
@@ -700,7 +713,7 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
             const toggleButton = (udid: string, label: string, next: boolean) =>
                 `<button type="button" class="button secondary device-toggle" data-toggle-device="${encodeURIComponent(udid)}" data-disabled="${next}">${label}</button>`;
             const renameButton = (udid: string) =>
-                `<button type="button" class="button secondary device-rename" data-rename-device="${encodeURIComponent(udid)}">Rename</button>`;
+                `<button type="button" class="button secondary device-rename" data-rename-device="${encodeURIComponent(udid)}">改名</button>`;
             const cards = active.map((device) => {
                 const accounts = Object.values(device.pluginData).flatMap((value) => {
                     const candidate = value.accounts;
@@ -710,15 +723,15 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
                 // not a live MJPEG stream. Streaming every device's screen through
                 // the tunnel at once is what made the grid crawl.
                 const preview = device.connected
-                    ? `<div class="device-preview-frame"><img class="device-preview" src="/api/devices/${encodeURIComponent(device.udid)}/remote/screenshot?t=${Date.now()}" alt="Screen of ${escapeHtml(device.name)}" draggable="false" onerror="this.style.visibility='hidden'"></div>`
+                    ? `<div class="device-preview-frame"><img class="device-preview" src="/api/devices/${encodeURIComponent(device.udid)}/remote/screenshot?t=${Date.now()}" alt="${escapeHtml(device.name)} 的画面" draggable="false" onerror="this.style.visibility='hidden'"></div>`
                     : '<div class="device-preview-frame unavailable" aria-hidden="true"><div class="device-icon"></div></div>';
-                return `<article class="device-card">${preview}<div class="device-copy"><h2 class="device-name">${escapeHtml(device.name)}</h2><p>${device.connected ? `iOS ${escapeHtml(device.connected.osVersion)}` : escapeHtml(device.udid)}</p><span class="connected${device.connected ? '' : ' offline'}"><span></span>${device.connected ? 'Online' : 'Offline'}</span>${accounts.length ? `<p class="accounts">${accounts.map(escapeHtml).join(', ')}</p>` : ''}</div><div class="device-card-actions"><a class="button secondary" href="/devices/${encodeURIComponent(device.udid)}">Open device <span aria-hidden="true">→</span></a>${renameButton(device.udid)}${toggleButton(device.udid, 'Disconnect', true)}</div></article>`;
+                return `<article class="device-card">${preview}<div class="device-copy"><h2 class="device-name">${escapeHtml(device.name)}</h2><p>${device.connected ? `iOS ${escapeHtml(device.connected.osVersion)}` : escapeHtml(device.udid)}</p><span class="connected${device.connected ? '' : ' offline'}"><span></span>${device.connected ? '在线' : '离线'}</span>${accounts.length ? `<p class="accounts">${accounts.map(escapeHtml).join(', ')}</p>` : ''}</div><div class="device-card-actions"><a class="button secondary" href="/devices/${encodeURIComponent(device.udid)}">打开设备 <span aria-hidden="true">→</span></a>${renameButton(device.udid)}${toggleButton(device.udid, '断开', true)}</div></article>`;
             }).join('');
             const disabledPanel = disabled.length
-                ? `<details class="disabled-devices"${disabled.length ? '' : ' hidden'}><summary>Disconnected devices (${disabled.length})</summary><ul>${disabled.map((device) => `<li><span class="device-name">${escapeHtml(device.name)}</span><span class="inline-actions">${renameButton(device.udid)}${toggleButton(device.udid, 'Reconnect', false)}</span></li>`).join('')}</ul></details>`
+                ? `<details class="disabled-devices"${disabled.length ? '' : ' hidden'}><summary>已断开的设备（${disabled.length}）</summary><ul>${disabled.map((device) => `<li><span class="device-name">${escapeHtml(device.name)}</span><span class="inline-actions">${renameButton(device.udid)}${toggleButton(device.udid, '重新连接', false)}</span></li>`).join('')}</ul></details>`
                 : '';
-            const deviceListScript = `<script>if(!window.__deviceListActions){window.__deviceListActions=1;document.addEventListener('click',async function(e){var rename=e.target.closest('[data-rename-device]');if(rename){e.preventDefault();var root=rename.closest('.device-card,li')||rename.parentElement;var title=root&&root.querySelector('.device-name');var current=(title&&title.textContent||'').replace(/\\s+/g,' ').trim();var next=window.prompt('Rename this phone for the farm grid',current);if(next===null)return;next=next.replace(/\\s+/g,' ').trim();if(!next){alert('Name cannot be empty');return}rename.disabled=true;var rr=await fetch('/api/devices/'+rename.dataset.renameDevice,{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({name:next})});if(rr.ok){if(window.htmx)htmx.ajax('GET','/api/fragments/devices',{target:'#device-list',swap:'outerHTML'})}else{rename.disabled=false;var err=((await rr.json().catch(function(){return{}}))||{}).error||('Rename failed ('+rr.status+')');alert(err)}return}var b=e.target.closest('[data-toggle-device]');if(!b)return;e.preventDefault();b.disabled=true;var r=await fetch('/api/devices/'+b.dataset.toggleDevice,{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({disabled:b.dataset.disabled==='true'})});if(r.ok){if(window.htmx)htmx.ajax('GET','/api/fragments/devices',{target:'#device-list',swap:'outerHTML'})}else{b.disabled=false;alert(((await r.json().catch(function(){return{}}))||{}).error||'Request failed')}})}</script>`;
-            return reply.type('text/html').send(`<section id="device-list" class="device-list" hx-get="/api/fragments/devices" hx-trigger="every 5s" hx-swap="outerHTML" aria-live="polite">${cards || '<div class="empty-state"><h2>No active devices</h2></div>'}${disabledPanel}${deviceListScript}</section>`);
+            const deviceListScript = `<script>if(!window.__deviceListActions){window.__deviceListActions=1;document.addEventListener('click',async function(e){var rename=e.target.closest('[data-rename-device]');if(rename){e.preventDefault();var root=rename.closest('.device-card,li')||rename.parentElement;var title=root&&root.querySelector('.device-name');var current=(title&&title.textContent||'').replace(/\\s+/g,' ').trim();var next=window.prompt('给这台手机起个名字',current);if(next===null)return;next=next.replace(/\\s+/g,' ').trim();if(!next){alert('名字不能为空');return}rename.disabled=true;var rr=await fetch('/api/devices/'+rename.dataset.renameDevice,{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({name:next})});if(rr.ok){if(window.htmx)htmx.ajax('GET','/api/fragments/devices',{target:'#device-list',swap:'outerHTML'})}else{rename.disabled=false;var err=((await rr.json().catch(function(){return{}}))||{}).error||('改名失败（'+rr.status+'）');alert(err)}return}var b=e.target.closest('[data-toggle-device]');if(!b)return;e.preventDefault();b.disabled=true;var r=await fetch('/api/devices/'+b.dataset.toggleDevice,{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({disabled:b.dataset.disabled==='true'})});if(r.ok){if(window.htmx)htmx.ajax('GET','/api/fragments/devices',{target:'#device-list',swap:'outerHTML'})}else{b.disabled=false;alert(((await r.json().catch(function(){return{}}))||{}).error||'请求失败')}})}</script>`;
+            return reply.type('text/html').send(`<section id="device-list" class="device-list" hx-get="/api/fragments/devices" hx-trigger="every 5s" hx-swap="outerHTML" aria-live="polite">${cards || '<div class="empty-state"><h2>没有在线设备</h2></div>'}${disabledPanel}${deviceListScript}</section>`);
         });
         app.get<{ Params: { udid: string } }>('/api/devices/:udid/fragments/summary', async (request, reply) => {
             const [registered, connected] = await Promise.all([
@@ -727,13 +740,13 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
             ]);
             if (!connected) {
                 if (!registered) {
-                    return reply.type('text/html').send('<section id="device-summary" class="device-summary error"><div><h2>Device disconnected</h2></div></section>');
+                    return reply.type('text/html').send('<section id="device-summary" class="device-summary error"><div><h2>设备已断开</h2></div></section>');
                 }
-                return reply.type('text/html').send(`<section id="device-summary" class="device-summary"><div><span class="eyebrow">Registered device</span><div class="device-title-row"><h1 class="device-name">${escapeHtml(registered.name)}</h1><button type="button" class="button secondary device-rename" data-rename-device="${encodeURIComponent(registered.udid)}">Rename</button></div><p>Offline · reconnect USB to control this phone</p></div><code>${escapeHtml(registered.udid)}</code></section>`);
+                return reply.type('text/html').send(`<section id="device-summary" class="device-summary"><div><span class="eyebrow">已注册设备</span><div class="device-title-row"><h1 class="device-name">${escapeHtml(registered.name)}</h1><button type="button" class="button secondary device-rename" data-rename-device="${encodeURIComponent(registered.udid)}">改名</button></div><p>离线 · 重新接上 USB 才能控制这台手机</p></div><code>${escapeHtml(registered.udid)}</code></section>`);
             }
             const displayName = registered?.name ?? connected.name;
             const screen = await remote.getScreenInfo(connected.udid);
-            return reply.type('text/html').send(`<section id="device-summary" class="device-summary" data-screen-width="${screen.screenSize.width}" data-screen-height="${screen.screenSize.height}"><div><span class="eyebrow">Connected device</span><div class="device-title-row"><h1 class="device-name">${escapeHtml(displayName)}</h1><button type="button" class="button secondary device-rename" data-rename-device="${encodeURIComponent(connected.udid)}">Rename</button></div><p>iOS ${escapeHtml(connected.osVersion)} · ${screen.screenSize.width} × ${screen.screenSize.height} points · ${screen.scale}×</p></div><code>${escapeHtml(connected.udid)}</code></section>`);
+            return reply.type('text/html').send(`<section id="device-summary" class="device-summary" data-screen-width="${screen.screenSize.width}" data-screen-height="${screen.screenSize.height}"><div><span class="eyebrow">已连接设备</span><div class="device-title-row"><h1 class="device-name">${escapeHtml(displayName)}</h1><button type="button" class="button secondary device-rename" data-rename-device="${encodeURIComponent(connected.udid)}">改名</button></div><p>iOS ${escapeHtml(connected.osVersion)} · ${screen.screenSize.width} × ${screen.screenSize.height} 点 · ${screen.scale}×</p></div><code>${escapeHtml(connected.udid)}</code></section>`);
         });
         app.get<{ Params: { udid: string } }>('/api/devices/:udid/fragments/activity', async (request, reply) => {
             return reply.type('text/html').send(await renderActivity(request.params.udid));
@@ -741,43 +754,58 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
     }
 
     app.get('/', async (_request, reply) => {
-        if (themed) return reply.type('text/html').send(themed.indexHtml);
+        if (themed) {
+            const rendered = options.dashboardTheme?.renderIndex
+                ? options.dashboardTheme.renderIndex(themed.indexHtml) : themed.indexHtml;
+            return reply.type('text/html').send(rendered);
+        }
         const devices = await registeredWithStatus();
-        const cards = devices.map((device) => `<div class="card"><h2>${escapeHtml(device.name)}</h2><p class="muted"><code>${escapeHtml(device.udid)}</code></p><p>${device.disabled ? 'Disconnected' : device.connected ? `Online · iOS ${escapeHtml(device.connected.osVersion)}` : 'Offline'}</p><a class="button" href="/devices/${encodeURIComponent(device.udid)}">Open device</a></div>`).join('');
+        const cards = devices.map((device) => `<div class="card"><h2>${escapeHtml(device.name)}</h2><p class="muted"><code>${escapeHtml(device.udid)}</code></p><p>${device.disabled ? '已断开' : device.connected ? `在线 · iOS ${escapeHtml(device.connected.osVersion)}` : '离线'}</p><a class="button" href="/devices/${encodeURIComponent(device.udid)}">打开设备</a></div>`).join('');
         const connected = await discoverConnectedDevices();
         const registeredIds = new Set(devices.map(({ udid }) => udid));
         const candidates = connected.filter(({ udid }) => !registeredIds.has(udid)).map((device) => `<option value="${escapeHtml(device.udid)}" data-name="${escapeHtml(device.name)}">${escapeHtml(device.name)} · ${escapeHtml(device.osVersion)}</option>`).join('');
-        const registration = candidates ? `<section class="card"><h2>Register connected device</h2><form id="register-device"><select name="udid">${candidates}</select> <button>Register</button></form><p id="register-result" class="muted"></p><script>document.getElementById('register-device').addEventListener('submit',async function(e){e.preventDefault();var s=e.currentTarget.udid;var o=s.options[s.selectedIndex];var r=await fetch('/api/devices',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({udid:o.value,name:o.dataset.name,pluginData:{}})});document.getElementById('register-result').textContent=r.ok?'Registered. Reloading…':(await r.json()).error;if(r.ok)setTimeout(function(){location.reload()},500)});</script></section>` : '';
-        return reply.type('text/html').send(renderPage('Devices', `<h1>Devices</h1>${registration}<div class="grid">${cards || '<p>No devices registered.</p>'}</div>`));
+        const registration = candidates ? `<section class="card"><h2>注册已连接的设备</h2><form id="register-device"><select name="udid">${candidates}</select> <button>注册</button></form><p id="register-result" class="muted"></p><script>document.getElementById('register-device').addEventListener('submit',async function(e){e.preventDefault();var s=e.currentTarget.udid;var o=s.options[s.selectedIndex];var r=await fetch('/api/devices',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({udid:o.value,name:o.dataset.name,pluginData:{}})});document.getElementById('register-result').textContent=r.ok?'已注册，正在刷新…':(await r.json()).error;if(r.ok)setTimeout(function(){location.reload()},500)});</script></section>` : '';
+        return reply.type('text/html').send(renderPage('设备', `<h1>设备</h1>${registration}<div class="grid">${cards || '<p>还没有注册设备。</p>'}</div>`));
     });
     app.get('/demo/devices', async (_request, reply) => {
-        if (!themed) return reply.type('text/html').send(renderPage('Fleet demo', '<h1>Fleet demo</h1><p>Enable the dashboard theme to preview the 20-seat layout.</p>'));
+        if (!themed) return reply.type('text/html').send(renderPage('设备墙演示', '<h1>设备墙演示</h1><p>先启用仪表盘主题，才能预览 20 台的布局。</p>'));
         return reply.type('text/html').send(themed.devicesDemoHtml);
     });
     app.get('/devices/register', async (_request, reply) => {
-        if (!themed) return reply.type('text/html').send(renderPage('Register device', '<h1>Register device</h1><p>Use <code>POST /api/device-registrations</code> to start device setup.</p>'));
+        if (!themed) return reply.type('text/html').send(renderPage('注册设备', '<h1>注册设备</h1><p>用 <code>POST /api/device-registrations</code> 开始准备设备。</p>'));
         return reply.type('text/html').send(themed.registerDeviceHtml);
     });
     app.get<{ Params: { udid: string } }>('/devices/:udid', async (request, reply) => {
         const device = (await loadRegisteredDevices()).find(({ udid }) => udid === request.params.udid);
-        if (!device) return reply.code(404).type('text/html').send(renderPage('Not found', '<h1>Device not found</h1>'));
-        if (themed) {
-            const rendered = options.dashboardTheme?.renderDevice
-                ? options.dashboardTheme.renderDevice(themed.deviceHtml, device) : themed.deviceHtml;
-            return reply.type('text/html').send(rendered.replaceAll('__DEVICE_UDID__', encodeURIComponent(device.udid)));
-        }
-        const schedules = await options.scheduler.listSchedules(50, device.udid);
-        const executions = await options.scheduler.listExecutions(50, device.udid);
-        const panels: string[] = [];
+        if (!device) return reply.code(404).type('text/html').send(renderPage('找不到', '<h1>没有这台设备</h1>'));
+        const panelFragments: Array<{ pluginId: string; title: string; html: string }> = [];
         for (const plugin of options.plugins.list()) {
             for (const panel of [...(plugin.devicePanels ?? [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))) {
                 try {
-                    panels.push(`<section class="card" data-plugin="${escapeHtml(plugin.id)}"><h2>${escapeHtml(panel.title)}</h2>${await readFile(panel.fragmentPath, 'utf8')}</section>`);
+                    panelFragments.push({ pluginId: plugin.id, title: panel.title, html: await readFile(panel.fragmentPath, 'utf8') });
                 } catch (error) {
-                    panels.push(`<section class="card"><h2>${escapeHtml(panel.title)}</h2><p>Panel unavailable: ${escapeHtml(errorMessage(error))}</p></section>`);
+                    panelFragments.push({
+                        pluginId: plugin.id,
+                        title: panel.title,
+                        html: `<p>Panel unavailable: ${escapeHtml(errorMessage(error))}</p>`,
+                    });
                 }
             }
         }
+        if (themed) {
+            const rendered = options.dashboardTheme?.renderDevice
+                ? options.dashboardTheme.renderDevice(themed.deviceHtml, device) : themed.deviceHtml;
+            const panelsHtml = panelFragments
+                .map((panel) => `<div class="plugin-panel" data-plugin="${escapeHtml(panel.pluginId)}">${panel.html}</div>`)
+                .join('');
+            return reply.type('text/html').send(rendered
+                .replaceAll('__DEVICE_UDID__', () => encodeURIComponent(device.udid))
+                .replaceAll('__PLUGIN_PANELS__', () => panelsHtml));
+        }
+        const schedules = await options.scheduler.listSchedules(50, device.udid);
+        const executions = await options.scheduler.listExecutions(50, device.udid);
+        const panels = panelFragments
+            .map((panel) => `<section class="card" data-plugin="${escapeHtml(panel.pluginId)}"><h2>${escapeHtml(panel.title)}</h2>${panel.html}</section>`);
         const scheduleRows = schedules.map((item) => `<tr><td>${escapeHtml(item.pluginId)}/${escapeHtml(item.taskType)}</td><td>${escapeHtml(JSON.stringify(item.timing))}<br><span class="muted">Next: ${escapeHtml(item.nextRunAt?.toISOString() ?? '—')}</span></td><td>${escapeHtml(item.status)}</td><td>${item.status === 'active' ? `<button data-schedule="${item.id}" data-status="paused">Pause</button>` : item.status === 'paused' ? `<button data-schedule="${item.id}" data-status="active">Resume</button>` : ''} ${!['cancelled', 'completed'].includes(item.status) ? `<button data-schedule="${item.id}" data-status="cancelled">Cancel</button>` : ''}</td></tr>`).join('');
         const executionRows = executions.map((item) => `<tr><td>${escapeHtml(item.pluginId)}/${escapeHtml(item.taskType)}</td><td>${escapeHtml(item.status)}<br><span class="muted">${escapeHtml(item.scheduledFor.toISOString())}</span></td><td><a href="/api/executions/${item.id}"><code>${escapeHtml(item.id)}</code></a></td><td>${['queued', 'running'].includes(item.status) ? `<button data-stop="${item.id}">Stop</button>` : ['failed', 'stopped'].includes(item.status) ? `<button data-retry="${item.id}">Retry</button>` : ''}</td></tr>`).join('');
         const udidJs = encodeURIComponent(device.udid);
@@ -786,12 +814,12 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
         return reply.type('text/html').send(renderPage(device.name, `<h1>${escapeHtml(device.name)}</h1><p><code>${escapeHtml(device.udid)}</code></p>${panels.join('')}<section class="card"><h2>Scheduled and recurring jobs</h2><table><tr><th>Task</th><th>Timing</th><th>Status</th><th>Actions</th></tr>${scheduleRows || '<tr><td colspan="4">No schedules.</td></tr>'}</table></section><section class="card"><h2>Execution history</h2><table><tr><th>Task</th><th>Status</th><th>ID/logs</th><th>Actions</th></tr>${executionRows || '<tr><td colspan="4">No executions.</td></tr>'}</table></section>${passcodeCard}<section class="card"><h2>Danger zone</h2><p class="muted">Removing a device cancels its schedules and forgets its configuration. WebDriverAgent stays installed on the phone.</p><button data-remove="${escapeHtml(device.udid)}" class="button secondary">Remove device</button></section>${controls}`));
     });
     app.get('/tasks', async (_request, reply) => reply.type('text/html').send(
-        themed?.tasksHtml ?? renderPage('Tasks', '<h1>Tasks</h1><p>The JSON API exposes schedules and execution history. Installed plugins add task forms to each device page.</p>'),
+        themed?.tasksHtml ?? renderPage('任务', '<h1>任务</h1><p>排期和执行记录走 JSON 接口。已安装的插件会在设备页加上自己的表单。</p>'),
     ));
     app.get('/automations', async (_request, reply) => reply.type('text/html').send(
-        themed?.automationsHtml ?? renderPage('Automations', '<h1>Automations</h1><p>Pre-made templates are available when the dashboard theme is enabled.</p>'),
+        themed?.automationsHtml ?? renderPage('自动化', '<h1>自动化</h1><p>启用仪表盘主题后才能看到现成模板。</p>'),
     ));
-    app.get('/docs', async (_request, reply) => reply.type('text/html').send(renderPage('API', '<h1>API</h1><p>Use <code>/api/plugins</code>, <code>/api/devices</code>, <code>/api/schedules</code>, and <code>/api/executions</code>. This route follows the configured authentication policy.</p>')));
+    app.get('/docs', async (_request, reply) => reply.type('text/html').send(renderPage('接口', '<h1>接口</h1><p>用 <code>/api/plugins</code>、<code>/api/devices</code>、<code>/api/schedules</code> 和 <code>/api/executions</code>。这条路由走当前的登录策略。</p>')));
 
     app.setErrorHandler((error, request, reply) => {
         request.log.error(error);

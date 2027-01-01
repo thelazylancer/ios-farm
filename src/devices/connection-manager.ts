@@ -162,10 +162,10 @@ export class DeviceConnectionManager implements DeviceConnections {
                 const wdaPort = device.wdaLocalPort ?? Number(process.env.WDA_LOCAL_PORT ?? 8100);
                 const ready = attached.has(device.udid)
                     && await this.endpointReady(`http://127.0.0.1:${wdaPort}/status`);
-                if (ready) this.update(runtime, 'ready', 'WDA is ready');
-                else if (!attached.has(device.udid)) this.update(runtime, 'disconnected', 'Reconnect the USB cable');
+                if (ready) this.update(runtime, 'ready', 'WDA 已就绪');
+                else if (!attached.has(device.udid)) this.update(runtime, 'disconnected', '重新接上 USB');
                 else if (runtime.status.wda === 'ready' || runtime.status.wda === 'disconnected') {
-                    this.update(runtime, 'connecting', 'Starting WDA');
+                    this.update(runtime, 'connecting', '正在启动 WDA');
                 }
             }));
         } finally {
@@ -180,7 +180,7 @@ export class DeviceConnectionManager implements DeviceConnections {
         runtime.status.retryCount = 0;
         runtime.retryAt = 0;
         this.update(runtime, runtime.status.physical === 'connected' ? 'connecting' : 'disconnected',
-            runtime.status.physical === 'connected' ? 'Restarting WDA' : 'Reconnect the USB cable');
+            runtime.status.physical === 'connected' ? '正在重启 WDA' : '重新接上 USB');
         this.startChild(runtime);
         return this.status(udid);
     }
@@ -204,7 +204,7 @@ export class DeviceConnectionManager implements DeviceConnections {
                 wda: 'disconnected',
                 appium: this.appium,
                 managed: true,
-                message: 'Checking USB connection',
+                message: '正在检查 USB',
                 retryCount: 0,
                 updatedAt: now,
             },
@@ -232,7 +232,7 @@ export class DeviceConnectionManager implements DeviceConnections {
             runtime.child = child;
             runtime.outputBuffer = '';
             this.update(runtime, runtime.status.physical === 'connected' ? 'connecting' : 'disconnected',
-                runtime.status.physical === 'connected' ? 'Starting WDA' : 'Waiting for the USB cable');
+                runtime.status.physical === 'connected' ? '正在启动 WDA' : '正在等 USB');
             const consume = (chunk: Buffer | string) => this.consumeOutput(runtime, chunk.toString());
             child.stdout?.on('data', consume);
             child.stderr?.on('data', consume);
@@ -246,8 +246,8 @@ export class DeviceConnectionManager implements DeviceConnections {
                 runtime.retryAt = this.now() + seconds * 1_000;
                 this.update(runtime, runtime.status.physical === 'connected' ? 'error' : 'disconnected',
                     runtime.status.physical === 'connected'
-                        ? `WDA supervisor exited ${signal ? `after ${signal}` : `with code ${code ?? 'unknown'}`}; retrying in ${seconds}s`
-                        : 'Reconnect the USB cable');
+                        ? `WDA 退出了${signal ? `（信号 ${signal}）` : `（代码 ${code ?? '未知'}）`}，${seconds} 秒后重试`
+                        : '重新接上 USB');
             });
         } catch (error) {
             runtime.status.retryCount += 1;

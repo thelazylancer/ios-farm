@@ -26,10 +26,10 @@ export const defaultDashboardTheme: DashboardTheme = {
         const tiktok = accounts(device, tiktokPluginId);
         const instagram = accounts(device, instagramPluginId);
         return template
-            .replaceAll('__TIKTOK_ACCOUNT_OPTIONS__', accountOptions(tiktok))
-            .replaceAll('__TIKTOK_ACCOUNTS_VALUE__', escapeHtml(tiktok.join(', ')))
-            .replaceAll('__INSTAGRAM_ACCOUNT_OPTIONS__', accountOptions(instagram))
-            .replaceAll('__INSTAGRAM_ACCOUNTS_VALUE__', escapeHtml(instagram.join(', ')))
-            .replaceAll('__DEVICE_HASPASSCODE__', device.passcode ? '· set' : '· not set');
+            .replaceAll('__TIKTOK_ACCOUNT_OPTIONS__', () => accountOptions(tiktok))
+            .replaceAll('__TIKTOK_ACCOUNTS_VALUE__', () => escapeHtml(tiktok.join(', ')))
+            .replaceAll('__INSTAGRAM_ACCOUNT_OPTIONS__', () => accountOptions(instagram))
+            .replaceAll('__INSTAGRAM_ACCOUNTS_VALUE__', () => escapeHtml(instagram.join(', ')))
+            .replaceAll('__DEVICE_HASPASSCODE__', () => device.passcode ? '· set' : '· not set');
     },
 };

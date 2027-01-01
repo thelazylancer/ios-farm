@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Register · IOS AGENTS</title>
+    <title>注册 · IOS AGENTS</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
@@ -20,54 +20,74 @@
                     <span class="brand-by">by kevbuilds apps</span>
                 </span>
             </a>
-            <nav class="topbar-nav"><a class="button secondary" href="/">Back to devices</a><a class="button secondary" href="/automations">Automations</a>__PLUGIN_NAV____AUTH_NAV__</nav>
+            <nav class="topbar-nav"><a class="button primary" href="/#x-accounts">X 账号</a><a class="button secondary" href="/">返回设备</a><a class="button secondary" href="/automations">自动化</a>__PLUGIN_NAV____AUTH_NAV__</nav>
         </div>
     </header>
     <main class="shell registration-shell">
         <header class="page-header">
-            <div><span class="eyebrow">Guided setup</span><h1>Register a <em>device</em></h1><p>Keep the phone connected and unlocked. Every requirement is rechecked before it is saved.</p></div>
+            <div><h1>注册<em>账号</em></h1><p>假机账号保存后为已暂停状态，启用需要单独操作。真机模式保留独立的设备验证。</p></div>
         </header>
 
-        <section class="registration-panel" id="candidate-panel">
-            <div class="section-heading"><div><span class="eyebrow">Step 1</span><h2>Connect an unregistered device</h2></div><button class="button secondary" id="refresh-candidates" type="button">Recheck</button></div>
-            <p>Connect by USB, unlock it, and accept <strong>Trust This Computer</strong>. If Developer Mode has never been enabled, pairing with Xcode makes the setting appear.</p>
-            <div id="candidate-list" class="candidate-list" aria-live="polite">Checking connected devices…</div>
+        <div class="registration-form">
+            <label for="registration-mode">注册模式<select id="registration-mode"><option value="fake" selected>假机执行</option><option value="physical">真机注册</option></select></label>
+        </div>
+
+        <section class="registration-panel" id="fake-panel">
+            <h2>注册 X 假机账号</h2>
+            <p id="fake-mode-notice">假机执行，未进行真机验证</p>
+            <p>不连接手机，不检查 USB、WDA、Appium 或其他平台账号。模型配置只保存环境变量名，不接收密钥。</p>
+            <form id="fake-registration-details" class="registration-form" aria-describedby="fake-mode-notice">
+                <label>账号 handle<input id="fake-handle" name="expectedHandle" type="text" required maxlength="100" placeholder="@handle" autocomplete="off"></label>
+                <label>模型入口<select id="fake-provider" name="provider"><option value="magpie" selected>magpie</option><option value="opencode-go">OpenCode Go</option><option value="commandcode">Command Code</option><option value="openai">OpenAI</option><option value="azure">Azure</option><option value="gemini">Gemini</option><option value="anthropic">Anthropic</option><option value="deepseek">DeepSeek</option></select></label>
+                <label class="wide">人设<textarea id="fake-persona" name="personaText" required rows="3"></textarea></label>
+                <label class="wide">发帖提示词<textarea id="fake-post-prompt" name="postPromptText" required rows="3"></textarea></label>
+                <label class="wide">评论提示词<textarea id="fake-comment-prompt" name="commentPromptText" required rows="3"></textarea></label>
+                <div class="wide inline-actions"><button class="button primary" id="fake-register" type="submit">保存为已暂停</button><a class="button secondary" href="/#x-accounts">返回账号列表</a></div>
+            </form>
+            <div id="fake-registration-error" class="run-error" role="alert" hidden></div>
+            <p id="fake-registration-result" role="status" hidden></p>
+        </section>
+
+        <section class="registration-panel" id="candidate-panel" hidden>
+            <div class="section-heading"><div><span class="eyebrow">第 1 步</span><h2>接上一台还没注册的设备</h2></div><button class="button secondary" id="refresh-candidates" type="button">重新检查</button></div>
+            <p>用 USB 接上，解锁，并点 <strong>信任这台电脑</strong>。如果从没开过开发者模式，先用 Xcode 配对，设置项才会出现。</p>
+            <div id="candidate-list" class="candidate-list" aria-live="polite">正在检查已连接的设备…</div>
         </section>
 
         <section class="registration-panel" id="registration-panel" hidden>
-            <div class="section-heading"><div><span class="eyebrow">Setup checklist</span><h2 id="registration-title">Device</h2></div><span id="registration-busy" class="status checking" hidden>checking</span></div>
+            <div class="section-heading"><div><span class="eyebrow">准备清单</span><h2 id="registration-title">设备</h2></div><span id="registration-busy" class="status checking" hidden>检查中</span></div>
             <div id="registration-error" class="run-error" hidden></div>
 
             <form id="registration-details" class="registration-form">
-                <label>Device name<input id="registration-name" name="name" required maxlength="100"></label>
-                <label>Coordinate profile <span class="field-help">The detected model is recommended automatically; you may override it.</span><select id="registration-profile" name="coordinateProfile" required><option value="">Detecting model</option></select></label>
-                <label class="wide">TikTok accounts <span class="field-help">Optional. Comma-separated signed-in handles, or manage later from the device page.</span><input id="registration-accounts" name="accounts" placeholder="@tiktok_one, @tiktok_two"></label>
-                <label class="wide">Instagram accounts <span class="field-help">Optional. Comma-separated signed-in handles, or manage later from the device page.</span><input id="registration-instagram-accounts" name="instagramAccounts" placeholder="@ig_one, @ig_two"></label>
-                <label class="wide">Unlock passcode <span class="field-help">Optional; stored only in the git-ignored owner-readable devices.json file, never returned by the API.</span><input id="registration-passcode" name="passcode" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4,}"></label>
-                <div class="wide inline-actions"><button class="button secondary" type="submit">Save details</button><span id="registration-ports" class="run-meta"></span></div>
+                <label>设备名<input id="registration-name" name="name" required maxlength="100"></label>
+                <label>坐标档 <span class="field-help">检测到的机型会自动推荐，也可以改。</span><select id="registration-profile" name="coordinateProfile" required><option value="">正在识别机型</option></select></label>
+                <label class="wide">TikTok 账号 <span class="field-help">可选。用逗号分隔已登录的账号，也可以稍后在设备页改。</span><input id="registration-accounts" name="accounts" placeholder="@tiktok_one, @tiktok_two"></label>
+                <label class="wide">Instagram 账号 <span class="field-help">可选。用逗号分隔已登录的账号，也可以稍后在设备页改。</span><input id="registration-instagram-accounts" name="instagramAccounts" placeholder="@ig_one, @ig_two"></label>
+                <label class="wide">解锁密码 <span class="field-help">可选。只写进被 git 忽略、仅本机可读的 devices.json，接口不会再返回。</span><input id="registration-passcode" name="passcode" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4,}"></label>
+                <div class="wide inline-actions"><button class="button secondary" type="submit">保存资料</button><span id="registration-ports" class="run-meta"></span></div>
             </form>
 
             <div id="registration-checks" class="registration-checks" aria-live="polite"></div>
 
             <section class="registration-guidance">
-                <h3>Manual steps when requested</h3>
+                <h3>需要你动手时</h3>
                 <ol>
-                    <li>Sign in at Xcode → Settings → Accounts and ensure the shared development team has an Apple Development certificate.</li>
-                    <li>Enable Settings → Privacy &amp; Security → Developer Mode, restart, then confirm Enable with the phone passcode.</li>
-                    <li>If iOS blocks WDA, trust its profile under Settings → General → VPN &amp; Device Management.</li>
-                    <li>Install TikTok and Instagram from the App Store and sign in to every handle entered above.</li>
+                    <li>在 Xcode → 设置 → 账户登录，并确认共用的开发团队有 Apple Development 证书。</li>
+                    <li>打开 设置 → 隐私与安全性 → 开发者模式，重启，再用手机密码确认开启。</li>
+                    <li>如果 iOS 拦下 WDA，到 设置 → 通用 → VPN 与设备管理 里信任它的描述文件。</li>
+                    <li>从 App Store 安装 TikTok 和 Instagram，并登录上面填的每个账号。</li>
                 </ol>
             </section>
 
-            <label class="authorization"><input id="authorize-registration" type="checkbox"> I am authorized to let Xcode register this UDID with the configured Apple Developer team.</label>
+            <label class="authorization"><input id="authorize-registration" type="checkbox"> 我有权让 Xcode 把这台设备的 UDID 登记到已配置的 Apple Developer 团队。</label>
             <div class="inline-actions registration-actions">
-                <button class="button secondary" id="action-refresh" type="button">Recheck state</button>
-                <button class="button primary" id="action-prepare" type="button">Register and prepare WDA</button>
-                <button class="button primary" id="action-verify" type="button">Verify Appium, video, touch, and accounts</button>
-                <button class="button primary" id="action-finalize" type="button" disabled>Finish registration</button>
-                <button class="button danger" id="action-cancel" type="button">Cancel</button>
+                <button class="button secondary" id="action-refresh" type="button">重新检查状态</button>
+                <button class="button primary" id="action-prepare" type="button">注册并准备 WDA</button>
+                <button class="button primary" id="action-verify" type="button">验证 Appium、画面、触控和账号</button>
+                <button class="button primary" id="action-finalize" type="button" disabled>完成注册</button>
+                <button class="button danger" id="action-cancel" type="button">取消</button>
             </div>
-            <details class="registration-log"><summary>Sanitized setup log</summary><pre id="registration-logs">No setup output yet.</pre></details>
+            <details class="registration-log"><summary>已脱敏的安装日志</summary><pre id="registration-logs">还没有安装输出。</pre></details>
         </section>
     </main>
     <footer class="app-footer">__FOOTER__</footer>

@@ -37,7 +37,7 @@ function button(label, action) {
 function renderSchedules(items) {
     if (!items.length) {
         schedulesElement.className = 'task-list empty-state';
-        schedulesElement.textContent = 'No schedules yet.';
+        schedulesElement.textContent = '还没有排期。';
         return;
     }
     schedulesElement.className = 'task-list';
@@ -56,7 +56,7 @@ function renderSchedules(items) {
         const actions = document.createElement('div');
         actions.className = 'inline-actions';
         if (schedule.status === 'active' || schedule.status === 'paused')
-            actions.append(button('Edit', async () => {
+            actions.append(button('编辑', async () => {
                 const timingText = window.prompt('Edit timing JSON', JSON.stringify(schedule.timing));
                 if (!timingText)
                     return;
@@ -75,11 +75,11 @@ function renderSchedules(items) {
                 await load();
             }));
         if (schedule.status === 'active')
-            actions.append(button('Pause', async () => { await request(`/api/schedules/${schedule.id}/pause`, { method: 'POST' }); await load(); }));
+            actions.append(button('暂停', async () => { await request(`/api/schedules/${schedule.id}/pause`, { method: 'POST' }); await load(); }));
         if (schedule.status === 'paused')
-            actions.append(button('Resume', async () => { await request(`/api/schedules/${schedule.id}/resume`, { method: 'POST' }); await load(); }));
+            actions.append(button('继续', async () => { await request(`/api/schedules/${schedule.id}/resume`, { method: 'POST' }); await load(); }));
         if (schedule.status !== 'cancelled' && schedule.status !== 'completed')
-            actions.append(button('Cancel', async () => { await request(`/api/schedules/${schedule.id}/cancel`, { method: 'POST' }); await load(); }));
+            actions.append(button('取消', async () => { await request(`/api/schedules/${schedule.id}/cancel`, { method: 'POST' }); await load(); }));
         row.append(copy, state, actions);
         return row;
     }));
@@ -87,7 +87,7 @@ function renderSchedules(items) {
 function renderExecutions(items) {
     if (!items.length) {
         executionsElement.className = 'task-list empty-state';
-        executionsElement.textContent = 'No executions yet.';
+        executionsElement.textContent = '还没有执行记录。';
         return;
     }
     executionsElement.className = 'task-list';

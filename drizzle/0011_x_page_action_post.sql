@@ -1,0 +1,2 @@
+ALTER TABLE "scheduler"."x_ticks" DROP CONSTRAINT "x_ticks_page_action";--> statement-breakpoint
+ALTER TABLE "scheduler"."x_ticks" ADD CONSTRAINT "x_ticks_page_action" CHECK ("scheduler"."x_ticks"."target_fingerprint" is null or ("scheduler"."x_ticks"."action" is not null and "scheduler"."x_ticks"."action" in ('like', 'follow', 'comment', 'post') and "scheduler"."x_ticks"."evidence" is not null));

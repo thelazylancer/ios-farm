@@ -15,7 +15,7 @@ import { passcodeForDevice, setDevicePasscode } from './secrets.js';
 import { WdaRemoteControl } from './wda-remote.js';
 import { diagnoseWdaLaunchFailure } from './wda/diagnostics.js';
 
-export type RegistrationCheckState = 'pending' | 'checking' | 'blocked' | 'passed' | 'failed';
+export type RegistrationCheckState = 'pending' | 'checking' | 'blocked' | 'passed' | 'failed' | 'skipped';
 export type RegistrationAction = 'refresh' | 'prepare' | 'verify' | 'finalize';
 export type RegistrationCheckName = 'host' | 'connection' | 'signing' | 'developer'
     | 'wda' | 'appium' | 'video' | 'touch' | 'tiktok' | 'instagram' | 'accounts';
@@ -75,6 +75,7 @@ interface RegistrationManagerOptions {
     loadDevices?: () => Promise<RegisteredDevice[]>;
     stateDirectory?: string;
     fetchImpl?: typeof fetch;
+    enabledPluginIds?: readonly string[];
 }
 
 const checkNames: RegistrationCheckName[] = [
@@ -83,6 +84,10 @@ const checkNames: RegistrationCheckName[] = [
 
 function now(): string {
     return new Date().toISOString();
+}
+
+function assertPhysicalUdid(udid: string): void {
+    if (udid.startsWith('fake:')) throw new Error('假机不能进行真机注册或验证');
 }
 
 function check(state: RegistrationCheckState, message: string): RegistrationCheck {
@@ -145,6 +150,7 @@ export class DeviceRegistrationService implements DeviceRegistrationManager {
     private readonly loadDevices: () => Promise<RegisteredDevice[]>;
     private readonly stateDirectory: string;
     private readonly fetch: typeof fetch;
+    private readonly enabledPluginIds: Set<string>;
     private readonly sessions = new Map<string, RegistrationSession>();
     private activePreparation?: string;
 
@@ -155,6 +161,7 @@ export class DeviceRegistrationService implements DeviceRegistrationManager {
         this.loadDevices = options.loadDevices ?? loadRegisteredDevices;
         this.stateDirectory = options.stateDirectory ?? path.join(this.workspaceRoot, '.wda/registrations');
         this.fetch = options.fetchImpl ?? fetch;
+        this.enabledPluginIds = new Set(options.enabledPluginIds ?? ['com.git-agni.tiktok', 'com.git-agni.instagram']);
     }
 
     async start(): Promise<void> {
@@ -165,6 +172,8 @@ export class DeviceRegistrationService implements DeviceRegistrationManager {
                 const stored = JSON.parse(await readFile(path.join(this.stateDirectory, entry), 'utf8')) as RegistrationSnapshot & {
                     compatibleProfiles?: CoordinateProfile[];
                 };
+                // Historical fake-account drafts are not physical devices; never restore them.
+                if (stored.id.startsWith('fake:') || stored.device.udid.startsWith('fake:')) continue;
                 if (!stored.finalized) {
                     const recommendedProfile = stored.recommendedProfile ?? profileForProductType(stored.device.productType);
                     const hasPasscode = Boolean(await passcodeForDevice(stored.id, { allowLegacyFallback: false }));
@@ -183,6 +192,7 @@ export class DeviceRegistrationService implements DeviceRegistrationManager {
                         restored.checks[name] ??= check('pending', 'Not checked yet');
                     }
                     delete restored.compatibleProfiles;
+                    this.recalculate(restored);
                     this.sessions.set(stored.id, restored);
                 }
             } catch {
@@ -202,6 +212,11 @@ export class DeviceRegistrationService implements DeviceRegistrationManager {
     }
 
     async create(udid: string): Promise<RegistrationSnapshot> {
+        return this.createPhysical(udid);
+    }
+
+    async createPhysical(udid: string): Promise<RegistrationSnapshot> {
+        assertPhysicalUdid(udid);
         const existing = this.sessions.get(udid);
         if (existing) {
             await this.refresh(existing);
@@ -244,6 +259,7 @@ export class DeviceRegistrationService implements DeviceRegistrationManager {
     async update(id: string, input: RegistrationUpdate): Promise<RegistrationSnapshot> {
         const session = this.required(id);
         if (session.busy) throw new Error('Wait for the current registration check to finish');
+        if (session.finalized) throw new Error('Registration is already finished');
         if (input.name !== undefined) {
             const name = input.name.trim();
             if (!name) throw new Error('Device name is required');
@@ -262,7 +278,9 @@ export class DeviceRegistrationService implements DeviceRegistrationManager {
             session.passcode = input.passcode || undefined;
             session.hasPasscode = Boolean(input.passcode);
         }
-        session.checks.accounts = check('pending', 'Verify the configured TikTok and Instagram accounts');
+        session.checks.accounts = this.hasSocialPlatform()
+            ? check('pending', 'Verify accounts for the enabled platforms')
+            : check('skipped', '没有启用社交平台');
         this.recalculate(session);
         await this.persist(session);
         return publicSnapshot(session);
@@ -321,36 +339,39 @@ export class DeviceRegistrationService implements DeviceRegistrationManager {
     }
 
     private async refresh(session: RegistrationSession): Promise<void> {
+        assertPhysicalUdid(session.device.udid);
         session.checks.host = check('checking', 'Checking local iOS tooling');
         session.checks.connection = check('checking', 'Checking the USB device');
         const driverProject = path.resolve(this.workspaceRoot, process.env.XCUITEST_DRIVER_PATH
             ?? '.appium2/node_modules/appium-xcuitest-driver', 'node_modules/appium-webdriveragent/WebDriverAgent.xcodeproj');
         try {
             await Promise.all([access(driverProject), access(process.env.XCODE_DEVELOPER_DIR ?? '/Applications/Xcode_26.2.app/Contents/Developer')]);
-            session.checks.host = check('passed', 'Xcode, XCUITest, and WebDriverAgent are available');
+            session.checks.host = check('passed', 'Xcode、XCUITest 和 WebDriverAgent 都在');
         } catch {
-            session.checks.host = check('blocked', 'Install the repository XCUITest driver and configure XCODE_DEVELOPER_DIR');
+            session.checks.host = check('blocked', '安装仓库里的 XCUITest 驱动，并配置 XCODE_DEVELOPER_DIR');
         }
         const connected = (await this.discoverDevices()).find(({ udid }) => udid === session.device.udid);
         if (connected) {
             session.device = connected;
             session.recommendedProfile = profileForProductType(connected.productType);
             session.coordinateProfile ??= session.recommendedProfile;
-            session.checks.connection = check('passed', `${connected.name} is connected, paired, and readable over USB`);
+            session.checks.connection = check('passed', `${connected.name} 已通过 USB 连接、配对，并且可以读取`);
         } else {
-            session.checks.connection = check('blocked', 'Reconnect USB, unlock the device, and accept Trust This Computer');
+            session.checks.connection = check('blocked', '重新接上 USB，解锁，并点信任这台电脑');
         }
         const signingValues = ['XCODE_ORG_ID', 'WDA_BUNDLE_ID'].filter((name) => !process.env[name]);
         session.checks.signing = signingValues.length
-            ? check('blocked', `Configure ${signingValues.join(' and ')} in .env after signing in to Xcode`)
-            : check('passed', 'Shared WDA signing settings are configured');
+            ? check('blocked', `先在 Xcode 登录，再在 .env 里配置 ${signingValues.join(' 和 ')}`)
+            : check('passed', '共用的 WDA 签名已经配好');
         await this.inspectWda(session);
         await this.inspectTikTok(session);
         await this.inspectInstagram(session);
+        this.recalculate(session);
         await this.persist(session);
     }
 
     private async prepare(session: RegistrationSession, authorized: boolean): Promise<void> {
+        assertPhysicalUdid(session.device.udid);
         if (session.checks.connection.state !== 'passed' || session.checks.host.state !== 'passed') {
             throw new Error('Connect and trust the device and complete host setup before preparing WDA');
         }
@@ -374,30 +395,37 @@ export class DeviceRegistrationService implements DeviceRegistrationManager {
             session.checks.wda = check('failed', diagnosis);
             return;
         }
-        session.checks.signing = check('passed', 'Xcode signing and provisioning succeeded');
-        session.checks.developer = check('passed', 'The device accepted an Xcode development build');
+        session.checks.signing = check('passed', 'Xcode 签名和描述文件已经通过');
+        session.checks.developer = check('passed', '这台设备接受了 Xcode 的开发构建');
         await this.startSupervisor(session);
         const ready = await this.waitForEndpoint(`http://127.0.0.1:${session.wdaLocalPort}/status`, 120_000);
         if (!ready) {
-            session.checks.wda = check('blocked', 'WDA did not become ready; unlock the phone and trust WebDriverAgent under VPN & Device Management if prompted');
+            session.checks.wda = check('blocked', 'WDA 没有就绪。解锁手机；如果提示，到 VPN 与设备管理里信任 WebDriverAgent');
             return;
         }
-        session.checks.wda = check('passed', 'WebDriverAgent is installed, running, and reachable');
+        session.checks.wda = check('passed', 'WebDriverAgent 已安装、在运行，并且连得上');
         await this.refreshScreenProfiles(session);
     }
 
     private async verify(session: RegistrationSession): Promise<void> {
+        assertPhysicalUdid(session.device.udid);
         await this.inspectWda(session);
         if (session.checks.wda.state !== 'passed') throw new Error('Prepare and start WDA before runtime verification');
         if (!session.coordinateProfile) throw new Error('Choose a coordinate profile that matches the device screen');
+        const tiktokEnabled = this.enabledPluginIds.has('com.git-agni.tiktok');
+        const instagramEnabled = this.enabledPluginIds.has('com.git-agni.instagram');
         session.checks.appium = check('checking', 'Creating a no-reset Appium session');
         session.checks.video = check('checking', 'Reading the WDA video stream');
-        session.checks.touch = check('checking', 'Checking mapped TikTok and Instagram touch input');
-        session.checks.accounts = check('checking', 'Verifying configured social accounts with OCR');
+        session.checks.touch = this.hasSocialPlatform()
+            ? check('checking', 'Checking touch input for enabled platforms')
+            : check('skipped', '没有启用社交平台');
+        session.checks.accounts = this.hasSocialPlatform()
+            ? check('checking', 'Verifying configured social accounts with OCR')
+            : check('skipped', '没有启用社交平台');
         await this.inspectTikTok(session);
         await this.inspectInstagram(session);
-        if (session.checks.tiktok.state !== 'passed') return;
-        if (session.checks.instagram.state !== 'passed') return;
+        if (tiktokEnabled && session.checks.tiktok.state !== 'passed') return;
+        if (instagramEnabled && session.checks.instagram.state !== 'passed') return;
         const control = new WdaRemoteControl({
             deviceUdid: session.device.udid,
             wdaUrl: `http://127.0.0.1:${session.wdaLocalPort}`,
@@ -410,6 +438,7 @@ export class DeviceRegistrationService implements DeviceRegistrationManager {
             const appiumPort = Number(process.env.APPIUM_PORT ?? 4725);
             const tiktokBundleId = process.env.TIKTOK_BUNDLE_ID ?? 'com.zhiliaoapp.musically';
             const instagramBundleId = process.env.INSTAGRAM_BUNDLE_ID ?? 'com.burbn.instagram';
+            const bundleId = tiktokEnabled ? tiktokBundleId : instagramEnabled ? instagramBundleId : undefined;
             driver = await remote({
                 hostname: process.env.APPIUM_HOST ?? '127.0.0.1',
                 port: appiumPort,
@@ -419,46 +448,41 @@ export class DeviceRegistrationService implements DeviceRegistrationManager {
                     platformName: 'iOS',
                     'appium:automationName': 'XCUITest',
                     'appium:udid': session.device.udid,
-                    'appium:bundleId': tiktokBundleId,
+                    ...(bundleId ? { 'appium:bundleId': bundleId, 'appium:forceAppLaunch': true } : {}),
                     'appium:noReset': true,
-                    'appium:forceAppLaunch': true,
                     'appium:webDriverAgentUrl': `http://127.0.0.1:${session.wdaLocalPort}`,
                 },
             });
-            session.checks.appium = check('passed', 'Appium attached to WDA and launched TikTok without resetting it');
+            session.checks.appium = check('passed', 'Appium 已连上 WDA，没有重置应用');
             const stream = await control.getMjpegStream(session.device.udid);
             const reader = stream.body!.getReader();
             const first = await reader.read();
             await reader.cancel();
             if (first.done || !first.value?.length) throw new Error('The WDA video stream returned no frames');
-            session.checks.video = check('passed', 'WDA returned a live MJPEG frame');
+            session.checks.video = check('passed', 'WDA 返回了实时画面');
             const tiktokCoordinates = coordinatesForProfile(session.coordinateProfile).tiktok;
-            const beforeTouch = await control.getScreenshot(session.device.udid);
-            await tapCoordinate(driver, tiktokCoordinates.profileTab.x, tiktokCoordinates.profileTab.y, 'TikTok Profile tab');
-            await driver.pause(1_000);
-            const profileScreen = await control.getScreenshot(session.device.udid);
-            if (profileScreen.equals(beforeTouch)) throw new Error('The TikTok Profile tap produced no visible screen change');
-            await tapCoordinate(driver, tiktokCoordinates.homeTab.x, tiktokCoordinates.homeTab.y, 'TikTok Home tab');
-            await driver.pause(1_000);
-            const homeScreen = await control.getScreenshot(session.device.udid);
-            if (homeScreen.equals(profileScreen)) throw new Error('The TikTok Home tap produced no visible screen change');
-
-            await driver.activateApp(instagramBundleId);
-            await driver.pause(2_000);
             const instagramCoordinates = coordinatesForProfile(session.coordinateProfile).instagram;
-            const beforeIg = await control.getScreenshot(session.device.udid);
-            await tapCoordinate(driver, instagramCoordinates.profileTab.x, instagramCoordinates.profileTab.y, 'Instagram Profile tab');
-            await driver.pause(1_000);
-            const igProfile = await control.getScreenshot(session.device.udid);
-            if (igProfile.equals(beforeIg)) throw new Error('The Instagram Profile tap produced no visible screen change');
-            await tapCoordinate(driver, instagramCoordinates.homeTab.x, instagramCoordinates.homeTab.y, 'Instagram Home tab');
-            await driver.pause(1_000);
-            const igHome = await control.getScreenshot(session.device.udid);
-            if (igHome.equals(igProfile)) throw new Error('The Instagram Home tap produced no visible screen change');
-            session.checks.touch = check('passed', 'TikTok and Instagram Profile/Home taps produced visible screen changes');
+            const platforms = [
+                { enabled: tiktokEnabled, label: 'TikTok', bundleId: tiktokBundleId, coordinates: tiktokCoordinates },
+                { enabled: instagramEnabled, label: 'Instagram', bundleId: instagramBundleId, coordinates: instagramCoordinates },
+            ].filter(({ enabled }) => enabled);
+            for (const platform of platforms) {
+                await driver.activateApp(platform.bundleId);
+                await driver.pause(2_000);
+                const beforeTouch = await control.getScreenshot(session.device.udid);
+                await tapCoordinate(driver, platform.coordinates.profileTab.x, platform.coordinates.profileTab.y, `${platform.label} Profile tab`);
+                await driver.pause(1_000);
+                const profileScreen = await control.getScreenshot(session.device.udid);
+                if (profileScreen.equals(beforeTouch)) throw new Error(`The ${platform.label} Profile tap produced no visible screen change`);
+                await tapCoordinate(driver, platform.coordinates.homeTab.x, platform.coordinates.homeTab.y, `${platform.label} Home tab`);
+                await driver.pause(1_000);
+                const homeScreen = await control.getScreenshot(session.device.udid);
+                if (homeScreen.equals(profileScreen)) throw new Error(`The ${platform.label} Home tap produced no visible screen change`);
+            }
+            if (platforms.length) session.checks.touch = check('passed', '已启用的平台在个人页或首页上有可见变化');
 
             const messages: string[] = [];
-            if (session.tiktokAccounts.length) {
+            if (tiktokEnabled && session.tiktokAccounts.length) {
                 await driver.activateApp(tiktokBundleId);
                 await driver.pause(1_500);
                 const accountCoordinates = {
@@ -472,7 +496,7 @@ export class DeviceRegistrationService implements DeviceRegistrationManager {
                 }
                 messages.push(`${session.tiktokAccounts.length} TikTok`);
             }
-            if (session.instagramAccounts.length) {
+            if (instagramEnabled && session.instagramAccounts.length) {
                 await driver.activateApp(instagramBundleId);
                 await driver.pause(1_500);
                 const accountCoordinates = {
@@ -486,9 +510,9 @@ export class DeviceRegistrationService implements DeviceRegistrationManager {
                 }
                 messages.push(`${session.instagramAccounts.length} Instagram`);
             }
-            session.checks.accounts = messages.length
-                ? check('passed', `Verified ${messages.join(' and ')} account${messages.length === 1 && messages[0]?.startsWith('1 ') ? '' : 's'}`)
-                : check('passed', 'No social accounts configured; add them later from the device workspace');
+            if (platforms.length) session.checks.accounts = messages.length
+                ? check('passed', `已核对 ${messages.join('、')}`)
+                : check('passed', '还没填社交账号，可以稍后在设备页加');
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
             this.log(session, message);
@@ -503,6 +527,7 @@ export class DeviceRegistrationService implements DeviceRegistrationManager {
 
     private async finalize(session: RegistrationSession): Promise<RegistrationSnapshot> {
         this.recalculate(session);
+        assertPhysicalUdid(session.device.udid);
         if (!session.canFinalize) throw new Error('Every live readiness check must pass before registration can finish');
         const added = await mutateRegisteredDevices((devices) => {
             if (devices.some(({ udid }) => udid === session.device.udid)) return false;
@@ -526,12 +551,12 @@ export class DeviceRegistrationService implements DeviceRegistrationManager {
         session.checks.wda = check('checking', 'Handing WDA ownership to the persistent fleet service');
         await this.stopSupervisor(session);
         if (!(await this.waitForEndpoint(`http://127.0.0.1:${session.wdaLocalPort}/status`, 30_000))) {
-            session.checks.wda = check('blocked', 'The device is saved, but the fleet WDA service is not ready yet; recheck and finish again');
+            session.checks.wda = check('blocked', '设备已保存，但机群 WDA 还没就绪。重新检查后再完成');
             this.recalculate(session);
             await this.persist(session);
             return publicSnapshot(session);
         }
-        session.checks.wda = check('passed', 'Persistent fleet WDA is ready');
+        session.checks.wda = check('passed', '常驻的机群 WDA 已就绪');
         session.finalized = true;
         this.recalculate(session);
         await this.persist(session);
@@ -540,7 +565,7 @@ export class DeviceRegistrationService implements DeviceRegistrationManager {
 
     private async inspectWda(session: RegistrationSession): Promise<void> {
         const ready = await this.waitForEndpoint(`http://127.0.0.1:${session.wdaLocalPort}/status`, 5_000);
-        session.checks.wda = ready ? check('passed', 'WebDriverAgent is reachable') : check('pending', 'Prepare WebDriverAgent for this device');
+        session.checks.wda = ready ? check('passed', 'WebDriverAgent 连得上') : check('pending', '先为这台设备准备 WebDriverAgent');
         if (ready) await this.refreshScreenProfiles(session);
     }
 
@@ -563,6 +588,11 @@ export class DeviceRegistrationService implements DeviceRegistrationManager {
     }
 
     private async inspectTikTok(session: RegistrationSession): Promise<void> {
+        assertPhysicalUdid(session.device.udid);
+        if (!this.enabledPluginIds.has('com.git-agni.tiktok')) {
+            session.checks.tiktok = check('skipped', '没有启用 TikTok');
+            return;
+        }
         if (session.checks.connection.state !== 'passed') {
             session.checks.tiktok = check('pending', 'Connect the device before checking TikTok');
             return;
@@ -577,17 +607,22 @@ export class DeviceRegistrationService implements DeviceRegistrationManager {
                 const bundleId = process.env.TIKTOK_BUNDLE_ID ?? 'com.zhiliaoapp.musically';
                 const apps = await client.lookupApplications({ bundleIds: [bundleId] });
                 session.checks.tiktok = apps[bundleId]
-                    ? check('passed', `TikTok (${bundleId}) is installed`)
-                    : check('blocked', 'Install TikTok from the App Store, sign in, then recheck');
+                    ? check('passed', `TikTok（${bundleId}）已安装`)
+                    : check('blocked', '从 App Store 安装 TikTok，登录后再检查');
             } finally {
                 client.close();
             }
         } catch (error) {
-            session.checks.tiktok = check('blocked', `Unlock and trust the device to inspect installed apps: ${error instanceof Error ? error.message : String(error)}`);
+            session.checks.tiktok = check('blocked', `解锁并信任这台设备后才能看已装应用：${error instanceof Error ? error.message : String(error)}`);
         }
     }
 
     private async inspectInstagram(session: RegistrationSession): Promise<void> {
+        assertPhysicalUdid(session.device.udid);
+        if (!this.enabledPluginIds.has('com.git-agni.instagram')) {
+            session.checks.instagram = check('skipped', '没有启用 Instagram');
+            return;
+        }
         if (session.checks.connection.state !== 'passed') {
             session.checks.instagram = check('pending', 'Connect the device before checking Instagram');
             return;
@@ -602,13 +637,13 @@ export class DeviceRegistrationService implements DeviceRegistrationManager {
                 const bundleId = process.env.INSTAGRAM_BUNDLE_ID ?? 'com.burbn.instagram';
                 const apps = await client.lookupApplications({ bundleIds: [bundleId] });
                 session.checks.instagram = apps[bundleId]
-                    ? check('passed', `Instagram (${bundleId}) is installed`)
-                    : check('blocked', 'Install Instagram from the App Store, sign in, then recheck');
+                    ? check('passed', `Instagram（${bundleId}）已安装`)
+                    : check('blocked', '从 App Store 安装 Instagram，登录后再检查');
             } finally {
                 client.close();
             }
         } catch (error) {
-            session.checks.instagram = check('blocked', `Unlock and trust the device to inspect installed apps: ${error instanceof Error ? error.message : String(error)}`);
+            session.checks.instagram = check('blocked', `解锁并信任这台设备后才能看已装应用：${error instanceof Error ? error.message : String(error)}`);
         }
     }
 
@@ -682,8 +717,20 @@ export class DeviceRegistrationService implements DeviceRegistrationManager {
         return false;
     }
 
+    private hasSocialPlatform(): boolean {
+        return this.enabledPluginIds.has('com.git-agni.tiktok') || this.enabledPluginIds.has('com.git-agni.instagram');
+    }
+
     private recalculate(session: RegistrationSession): void {
-        session.canFinalize = checkNames.every((name) => session.checks[name].state === 'passed')
+        const skipped = new Set<RegistrationCheckName>();
+        if (!this.enabledPluginIds.has('com.git-agni.tiktok')) skipped.add('tiktok');
+        if (!this.enabledPluginIds.has('com.git-agni.instagram')) skipped.add('instagram');
+        if (!this.hasSocialPlatform()) {
+            skipped.add('touch');
+            skipped.add('accounts');
+        }
+        for (const name of skipped) session.checks[name] = check('skipped', '对应的社交平台没有启用');
+        session.canFinalize = checkNames.every((name) => skipped.has(name) || session.checks[name].state === 'passed')
             && Boolean(session.name && session.coordinateProfile);
     }
 

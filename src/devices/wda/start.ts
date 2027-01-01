@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 
 import { diagnoseWdaLaunchFailure, wdaUnavailableTooLong } from './diagnostics.js';
+import { installedRunnerCommand } from './launch-command.js';
 import { resolveDeveloperDir } from './xcode-env.js';
 import { resolveTargetUdid } from './target-device.js';
 
@@ -29,11 +30,12 @@ function report(state: WdaState, message: string): void {
 
 // `--udid <udid>`, or the sole registered / connected device, or IOS_UDID.
 const udid = await resolveTargetUdid();
-const teamId = required('XCODE_ORG_ID');
-const developerDir = resolveDeveloperDir();
+const useInstalledRunner = process.env.WDA_LAUNCH === 'installed-runner';
+const installedLaunch = useInstalledRunner ? installedRunnerCommand(process.env, udid) : undefined;
+const developerDir = useInstalledRunner ? undefined : resolveDeveloperDir();
 const driverPath = path.resolve(process.env.XCUITEST_DRIVER_PATH
     ?? '.appium2/node_modules/appium-xcuitest-driver');
-const projectPath = path.resolve(process.env.WDA_PROJECT_PATH ?? path.join(
+const projectPath = useInstalledRunner ? undefined : path.resolve(process.env.WDA_PROJECT_PATH ?? path.join(
     driverPath,
     'node_modules/appium-webdriveragent/WebDriverAgent.xcodeproj',
 ));
@@ -46,7 +48,7 @@ const mjpegRemotePort = Number.parseInt(process.env.MJPEG_REMOTE_PORT ?? '9100',
 if (!process.env.MJPEG_SCALING_FACTOR) process.env.MJPEG_SCALING_FACTOR = '40';
 if (!process.env.MJPEG_SERVER_SCREENSHOT_QUALITY) process.env.MJPEG_SERVER_SCREENSHOT_QUALITY = '25';
 
-await access(projectPath);
+if (projectPath) await access(projectPath);
 if (![localPort, remotePort, mjpegLocalPort, mjpegRemotePort].every(Number.isSafeInteger)) {
     throw new Error('WDA and MJPEG port values must be integers');
 }
@@ -108,19 +110,21 @@ const { DEVICE_CONNECTIONS_FACTORY: deviceConnections } = require(factoryPath) a
 };
 const { utilities } = require('appium-ios-device') as { utilities: IosUtilities };
 
-const args = [
+const xcodeArgs = useInstalledRunner ? undefined : [
     'test-without-building',
-    '-project', projectPath,
+    '-project', projectPath!,
     '-scheme', 'WebDriverAgentRunner',
     '-destination', `id=${udid}`,
     `IPHONEOS_DEPLOYMENT_TARGET=${process.env.IOS_PLATFORM_VERSION ?? '16.7'}`,
-    `DEVELOPMENT_TEAM=${teamId}`,
+    `DEVELOPMENT_TEAM=${required('XCODE_ORG_ID')}`,
     `PRODUCT_BUNDLE_IDENTIFIER=${required('WDA_BUNDLE_ID')}`,
     `CODE_SIGN_IDENTITY=${process.env.XCODE_SIGNING_ID ?? 'Apple Development'}`,
     'CODE_SIGN_STYLE=Automatic',
     'GCC_TREAT_WARNINGS_AS_ERRORS=0',
     'COMPILER_INDEX_STORE_ENABLE=NO',
 ];
+const launchCommand = installedLaunch?.command ?? 'xcodebuild';
+const launchArgs = installedLaunch?.args ?? xcodeArgs!;
 
 let child: ChildProcess | undefined;
 let forwarding = false;
@@ -131,6 +135,15 @@ let lastReadyAt: number | undefined;
 let failures = 0;
 let retryAt = 0;
 let launchFailure: string | undefined;
+/**
+ * `/status` keeps answering while WDA's command loop is wedged — a hung
+ * gesture or session creation blocks every other route and only `/status` is
+ * served outside that queue. Track a session-less route that shares the queue
+ * so a wedged runner is restarted instead of failing every task that follows.
+ */
+let lastCommandOkAt = 0;
+const commandProbeTimeoutMs = Number.parseInt(process.env.WDA_PROBE_TIMEOUT_MS ?? '3000', 10);
+const commandStuckMs = Number.parseInt(process.env.WDA_STUCK_RESTART_MS ?? '240000', 10);
 
 function releaseForwarding(): void {
     if (!forwarding) return;
@@ -185,15 +198,16 @@ async function startRunner(): Promise<void> {
     launchFailure = undefined;
     startedAt = Date.now();
     lastReadyAt = undefined;
-    report('connecting', 'Starting WDA');
-    const running = spawn('xcodebuild', args, {
-        env: { ...process.env, DEVELOPER_DIR: developerDir },
+    lastCommandOkAt = Date.now();
+    report('connecting', '正在启动 WDA');
+    const running = spawn(launchCommand, launchArgs, {
+        env: developerDir ? { ...process.env, DEVELOPER_DIR: developerDir } : process.env,
         stdio: ['ignore', 'pipe', 'pipe'],
     });
     child = running;
     running.stdout?.on('data', (chunk: Buffer) => observeOutput(chunk, false));
     running.stderr?.on('data', (chunk: Buffer) => observeOutput(chunk, true));
-    running.once('error', (error) => report('error', `Unable to start xcodebuild: ${error.message}`));
+    running.once('error', (error) => report('error', `无法启动 ${launchCommand}：${error.message}`));
     running.once('exit', (code, signal) => {
         if (child === running) child = undefined;
         releaseForwarding();
@@ -202,8 +216,8 @@ async function startRunner(): Promise<void> {
             const retrySeconds = [2, 5, 10, 30][Math.min(failures - 1, 3)]!;
             retryAt = Date.now() + retrySeconds * 1_000;
             report('error', launchFailure
-                ? `${launchFailure}; retrying in ${retrySeconds}s`
-                : `WDA exited ${signal ? `after ${signal}` : `with code ${code ?? 'unknown'}`}; retrying in ${retrySeconds}s`);
+                ? `${launchFailure}，${retrySeconds} 秒后重试`
+                : `WDA 退出了${signal ? `（信号 ${signal}）` : `（代码 ${code ?? '未知'}）`}，${retrySeconds} 秒后重试`);
         }
     });
 }
@@ -211,6 +225,24 @@ async function startRunner(): Promise<void> {
 async function wdaReady(): Promise<boolean> {
     try {
         const response = await fetch(`http://127.0.0.1:${localPort}/status`, { signal: AbortSignal.timeout(2_000) });
+        return response.ok;
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * `/wda/locked` is session-less and shares WDA's command queue with gestures
+ * and session creation. A timeout here while `/status` is fine means the
+ * runner is wedged, not merely busy: the probe has 3s and a stuck timer only
+ * trips after minutes of continuous failure, well past the 180s a single
+ * legitimate command is allowed to take.
+ */
+async function wdaCommandResponsive(): Promise<boolean> {
+    try {
+        const response = await fetch(`http://127.0.0.1:${localPort}/wda/locked`, {
+            signal: AbortSignal.timeout(commandProbeTimeoutMs),
+        });
         return response.ok;
     } catch {
         return false;
@@ -233,19 +265,32 @@ while (!stopping) {
     try {
         connected = (await utilities.getConnectedDevices()).includes(udid);
     } catch (error) {
-        report('error', `Could not inspect USB devices: ${error instanceof Error ? error.message : String(error)}`);
+        report('error', `读不到 USB 设备：${error instanceof Error ? error.message : String(error)}`);
     }
     if (!connected) {
         if (child || forwarding) await stopRunner();
         failures = 0;
         retryAt = 0;
-        report('disconnected', 'Reconnect the USB cable');
+        report('disconnected', '重新接上 USB');
     } else if (child) {
         if (await wdaReady()) {
             failures = 0;
             locked = false;
             lastReadyAt = Date.now();
-            report('ready', 'WDA is ready');
+            if (await wdaCommandResponsive()) {
+                lastCommandOkAt = Date.now();
+                report('ready', 'WDA 已就绪');
+            } else if (Date.now() - lastCommandOkAt > commandStuckMs) {
+                await stopRunner();
+                lastCommandOkAt = Date.now();
+                failures += 1;
+                retryAt = Date.now() + 30_000;
+                report('error', `WDA 命令通道 ${Math.round(commandStuckMs / 1_000)} 秒没有响应（/status 仍正常），30 秒后重启`);
+            } else {
+                // A long gesture or a cold app launch legitimately blocks the
+                // queue; keep waiting until the stuck window is exceeded.
+                report('ready', 'WDA 已就绪（命令通道繁忙）');
+            }
         } else if (wdaUnavailableTooLong({
             now: Date.now(),
             launchedAt: startedAt,
@@ -255,9 +300,9 @@ while (!stopping) {
             await stopRunner();
             failures += 1;
             retryAt = Date.now() + 30_000;
-            report('error', `${lastReadyAt === undefined ? 'WDA did not become ready' : 'WDA remained unavailable'} for 120 seconds; retrying in 30s`);
+            report('error', `${lastReadyAt === undefined ? 'WDA 没有就绪' : 'WDA 一直不可用'}，已经 120 秒，30 秒后重试`);
         } else if (!locked) {
-            report('connecting', 'Waiting for WDA to become ready');
+            report('connecting', '正在等 WDA 就绪');
         }
     } else if (Date.now() >= retryAt) {
         try {
@@ -266,7 +311,7 @@ while (!stopping) {
             failures += 1;
             const retrySeconds = [2, 5, 10, 30][Math.min(failures - 1, 3)]!;
             retryAt = Date.now() + retrySeconds * 1_000;
-            report('error', `${error instanceof Error ? error.message : String(error)}; retrying in ${retrySeconds}s`);
+            report('error', `${error instanceof Error ? error.message : String(error)}，${retrySeconds} 秒后重试`);
         }
     }
     await delay(2_000);
